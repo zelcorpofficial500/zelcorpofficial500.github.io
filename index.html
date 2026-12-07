@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.07-promo-slots">
+  <meta name="zel-build" content="2026.12.07-peso-off">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -1559,6 +1559,8 @@ function fromPriceText(s) {
   return low === null ? pesoText(opts[0].price) : 'From ₱' + low.toLocaleString('en-US');
 }
 /** A Consultation service: the client isn't sure what to get, so the hairstylist recommends a service at the salon. */
+/** A service's discount as clients read it: "₱1,000 off" (a peso-off promo) or "20% off"; '' when none. */
+function offText(s) { return s && s.discountAmt > 0 ? '₱' + Number(s.discountAmt).toLocaleString('en-US') + ' off' : s && s.discountPct > 0 ? s.discountPct + '% off' : ''; }
 function isConsultName(name) { return /consult/i.test(String(name || '')); }
 function consultService() { return (allServices || []).find(s => isConsultName(s.name) && (s.options || []).length && !s.unavailable) || null; }
 function renderConsultCard() {
@@ -1647,7 +1649,7 @@ function renderCategories(services) {
           }).join('')
         : '';
       const inBundle = BUNDLES.some(b => b.parts.some(p => sameName(p.name, s.name)));
-      const promo = (s.discountPct ? ` &middot; <span class="sv-off" title="${esc(s.discountLabel || '')}">${s.discountPct}% off</span>` : '') +
+      const promo = (offText(s) ? ` &middot; <span class="sv-off" title="${esc(s.discountLabel || '')}">${esc(offText(s))}</span>` : '') +
         (inBundle && !na ? ` &middot; <span class="sv-bundle" role="button" tabindex="0" onclick="event.stopPropagation(); showCategory(BUNDLE_CAT); document.getElementById('catTiles').scrollIntoView({ block: 'nearest', behavior: 'smooth' })">In a bundle deal 🎁</span>` : '');
       row.innerHTML =
         `${thumb}
@@ -1879,7 +1881,7 @@ function cartPromos() {
   const plan = bundlePlan(cart);   // which bundles the cart makes, wherever it is booked
   cart.forEach((it, k) => {
     if (plan[k]) { if (plan[k].bundle.lim) add(plan[k].bundle.name, plan[k].bundle.lim, plan[k].bundle.name + ' bundle deal', it); return; }
-    if (it.promo) add(it.promo.name, it.promo, it.promo.pct + '% off', it);
+    if (it.promo) add(it.promo.name, it.promo, it.promo.amount ? '₱' + Number(it.promo.amount).toLocaleString('en-US') + ' off' : it.promo.pct + '% off', it);
   });
   return out;
 }
@@ -3517,7 +3519,7 @@ function serviceRangeText(service) {
 function serviceSummaryReply(service) {
   const dur = service.duration ? ', about ' + durationText(service.duration) : '';
   let msg = '**' + service.name + '** (' + service.category + dur + ') — ' + serviceRangeText(service) + '.';
-  if (service.discountPct > 0) msg += ' ' + service.discountPct + '% off right now.';
+  if (offText(service)) msg += ' ' + offText(service) + ' right now.';
   const labels = (service.options || []).map(o => o.label).filter(Boolean);
   if (labels.length > 1) msg += ' Let me know which one — ' + labels.join(', ') + ' — and I\u2019ll give you the exact price.';
   return msg;
@@ -3528,7 +3530,7 @@ function serviceOptionReply(service, option) {
   const dur = service.duration ? ' (about ' + durationText(service.duration) + ')' : '';
   const price = pesoText(option.discounted || option.price);
   let msg = '**' + service.name + (option.label ? ', ' + option.label : '') + '** — ' + price + dur + '.';
-  if (service.discountPct > 0 && option.discounted) msg += ' (' + service.discountPct + '% off already applied.)';
+  if (offText(service) && option.discounted) msg += ' (' + offText(service) + ' already applied.)';
   return msg;
 }
 /** True if EVERY word of this option's label appears in the message — so a multi-word label like "With Nail
@@ -3592,7 +3594,7 @@ function serviceCard(service, option) {
   const meta = [service.duration ? 'About ' + durationText(service.duration) : '', service.category].filter(Boolean).join(' · ');
   appendCard({
     title: service.name,
-    tag: service.discountPct > 0 ? service.discountPct + '% OFF right now' : '',
+    tag: offText(service) ? offText(service).toUpperCase() + ' right now' : '',
     rows: opts.length ? opts.map(o => [o.label || 'Price', pesoText(o.discounted || o.price), o.discounted ? pesoText(o.price) : '']) : [['Price', 'Ask the salon']],
     note: meta + (service.inclusion ? '\nIncludes: ' + service.inclusion : '') + (!option && opts.length > 1 ? '\nTell me which one for the exact price.' : ''),
     actions: [{ label: 'Book this service', primary: true, run: () => chatBookService(service.name) }]
@@ -3701,7 +3703,7 @@ function packageServices() { return (allServices || []).filter(s => /package/i.t
 function packageEntryReply(s) {
   const dur = s.duration ? ' (about ' + durationText(s.duration) + ')' : '';
   let msg = '**' + s.name + '**' + dur + ' — ' + serviceRangeText(s) + '.';
-  if (s.discountPct > 0) msg += ' ' + s.discountPct + '% off right now.';
+  if (offText(s)) msg += ' ' + offText(s) + ' right now.';
   if (s.inclusion) msg += '\nIncludes: ' + s.inclusion;
   return msg;
 }
@@ -3714,12 +3716,13 @@ function packagesReply() {
 // ---------- Discounts: only when nothing more specific (like a named service) already answered it ----------
 const DISCOUNT_WORDS = ['discount', 'discounts', 'promo', 'promos', 'promotion', 'promotions', 'sale', 'deal', 'deals'];
 function hasDiscountIntent(text) { return tokenize(text).some(w => DISCOUNT_WORDS.includes(w)); }
+function promoOffWord(p) { return p.amount > 0 ? '₱' + Number(p.amount).toLocaleString('en-US') + ' off each service' : p.pct + '% off'; }
 function activePromotionsReply() {
   const list = chatActivePromos || [];
   if (!list.length) return "There's no discount or promotion running right now — check back soon!";
   return list.map(p => (p.kind === 'bundle'
     ? '**' + p.name + '** — bundle deal: ' + p.appliesTo + ' for ₱' + Number(p.price).toLocaleString('en-US') + (p.save ? ' (save ₱' + Number(p.save).toLocaleString('en-US') + ')' : '') + '. Find it under **Bundles** when you book.'
-    : '**' + p.name + '** — ' + p.pct + '% off' + (p.appliesTo ? ' on ' + p.appliesTo : '') + '.') + (p.where ? ' Only at: ' + p.where + '.' : '')).join('\n');
+    : '**' + p.name + '** — ' + promoOffWord(p) + (p.appliesTo ? ' on ' + p.appliesTo : '') + '.') + (p.where ? ' Only at: ' + p.where + '.' : '')).join('\n');
 }
 
 // ---------- Fallback: distinguishes "this looks business-related but I can't match it" from "I have no idea" ----------
@@ -3887,7 +3890,7 @@ function promosCard() {
   const list = chatActivePromos || [];
   if (!list.length) { appendMessage('bot', "There's no discount or promotion running right now. Check back soon!", [{ label: 'See all services', run: chatStartBooking }]); return; }
   appendCard({ title: 'Promos right now', rows: list.map(p => {
-    const row = p.kind === 'bundle' ? [p.appliesTo + ' bundle', '₱' + Number(p.price).toLocaleString('en-US') + (p.save ? ', save ₱' + Number(p.save).toLocaleString('en-US') : '')] : [p.name + (p.appliesTo ? ' (' + p.appliesTo + ')' : ''), p.pct + '% off'];
+    const row = p.kind === 'bundle' ? [p.appliesTo + ' bundle', '₱' + Number(p.price).toLocaleString('en-US') + (p.save ? ', save ₱' + Number(p.save).toLocaleString('en-US') : '')] : [p.name + (p.appliesTo ? ' (' + p.appliesTo + ')' : ''), promoOffWord(p)];
     if (p.where) row[0] += ' · only at ' + p.where;
     return row;
   }), actions: [{ label: 'Book now', primary: true, run: chatStartBooking }] });

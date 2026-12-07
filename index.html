@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.04-static-1">
+  <meta name="zel-build" content="2026.12.07-promo-slots">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -565,6 +565,30 @@
     .bcard .bc-add{ margin-left:auto; border:1.5px solid var(--bink); background:#fff; color:var(--bink); border-radius:18px; padding:7px 15px; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
     .bcard.in .bc-add{ background:#14743a; border-color:#14743a; color:#fff; }
     .sv-bundle{ color:var(--promo); font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+    /* promo slots: "Davao 1 branch · 8 slots left" under a promo service or bundle (only while a promo with slots is on) */
+    .ps-box{ margin-top:8px; border:1px solid #f1d27a; background:#fffbea; border-radius:10px; padding:7px 9px; font-size:12.5px; text-align:left; }
+    .bcard .ps-box{ grid-column:1 / -1; margin-top:4px; }
+    .ps-h{ display:flex; justify-content:space-between; gap:8px; font-size:11.5px; font-weight:600; color:#6b4a00; margin-bottom:4px; }
+    .ps-l{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:3px 6px; border-radius:6px; margin:1px 0; color:var(--bink); }
+    .ps-l b{ font-weight:600; } .ps-l .n{ font-weight:700; color:#14743a; white-space:nowrap; }
+    .ps-l.low{ background:#fff1e0; } .ps-l.low .n{ color:#b35a00; }
+    .ps-l.last{ background:#ffe6e6; animation:psPulse 1.4s ease-in-out infinite; } .ps-l.last .n{ color:#c4161c; }
+    .ps-l.full{ color:#9a948a; } .ps-l.full b{ text-decoration:line-through; } .ps-l.full .n{ color:#9a948a; }
+    .ps-f{ font-size:11px; color:#6b4a00; margin-top:3px; }
+    @keyframes psPulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(196,22,28,0); } 50%{ box-shadow:0 0 0 3px rgba(196,22,28,.18); } }
+    .br-tile{ position:relative; }
+    .br-slot{ position:absolute; top:-8px; right:8px; font-size:11px; font-weight:700; padding:3px 8px; border-radius:10px; background:#14743a; color:#fff; box-shadow:0 2px 6px rgba(0,0,0,.15); white-space:nowrap; }
+    .br-slot.low{ background:#c25e00; } .br-slot.last{ background:#c4161c; animation:psPulse 1.4s ease-in-out infinite; } .br-slot.full{ background:#8d877d; }
+    .pd-banner{ background:linear-gradient(160deg,#fff6d6,#ffe08a); border:1.5px solid #f5b400; border-radius:12px; padding:10px 12px; font-size:13px; color:#5a2a00; margin:4px 0 10px; line-height:1.45; }
+    .pd-banner b{ color:var(--promo); }
+    .pd-note{ border-radius:10px; padding:9px 12px; font-size:12.5px; margin:0 0 10px; line-height:1.45; }
+    .pd-note.warn{ background:#fff1e0; border:1px solid #f3c58c; color:#7a3c00; }
+    .pd-note.good{ background:#e4f6ea; border:1px solid #a7dcb8; color:#0f5a2c; }
+    #bookingApp .planner-cell.available.pdeal{ background:#fff3cf; box-shadow:0 0 0 1px #f1d27a inset; }
+    #bookingApp .planner-cell.pdeal::after{ content:'\1F381'; position:absolute; top:1px; right:3px; font-size:9px; line-height:1; }
+    #bookingApp .planner-cell.pdfull::after{ content:'promo full'; position:absolute; bottom:1px; left:0; right:0; font-size:7.5px; line-height:1; color:#8d877d; font-weight:600; }
+    #bookingApp .planner-cell.selected::after{ color:#fff; }
+    @media (prefers-reduced-motion:reduce){ .ps-l.last, .br-slot.last{ animation:none !important; } }
     .bundle-tag{ display:inline-block; margin-left:5px; font-size:10.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:#14743a; background:#c9f0d6; border-radius:6px; padding:1px 6px; vertical-align:middle; }
     #bookingApp .category-block{ border:none; display:none; }
     #bookingApp .category-block.show{ display:block; animation:fadeUp .3s ease; }
@@ -987,6 +1011,7 @@
       <div class="step-guide" data-step="3"></div>
       <div class="step-head">Choose date and time</div>
       <div id="rescheduleBanner3" class="reschedule-banner hidden"></div>
+      <div id="promoDateNote"></div>
       <div id="dateCard" class="hidden"></div>
       <div class="planner" id="planner">
         <div class="planner-header">
@@ -1098,6 +1123,7 @@
 let cart = [];
 let BUNDLES = [];                 // the bundle deals on now (getBundlesPublic), shown in the Bundles category
 const BUNDLE_CAT = '__bundles__';
+let PROMO_USE = {};               // slots used so far of the promos with slots (getPromoSlotsPublic)
 let allServices = [];
 let staffList = [];
 let selectedBranchChoice = null;
@@ -1372,7 +1398,7 @@ function applyLiveContent() {
   if (!liveContentPending || !bookingIsIdle()) return;
   liveContentPending = false;
   google.script.run.withSuccessHandler(bundles => {
-    google.script.run.withSuccessHandler(list => { if (!cart.length) { BUNDLES = Array.isArray(bundles) ? bundles : []; renderCategories(list); } }).getServices();
+    google.script.run.withSuccessHandler(list => { if (!cart.length) { BUNDLES = Array.isArray(bundles) ? bundles : []; renderCategories(list); loadPromoSlots(); } }).getServices();
   }).getBundlesPublic();
   google.script.run.withSuccessHandler(renderHeroBranches).getBranches();
   google.script.run.withSuccessHandler(r => { if (r && r.windowDays > 0) BOOKING_WINDOW_DAYS = r.windowDays; if (r) SALON_POLICY = { hours: Number(r.cutoffHours) || 0, text: String(r.policyText || '') }; }).getBookingRules();
@@ -1454,7 +1480,7 @@ function applyBoot(b, fromCache) {
       if (first || !cart.length) renderCategories(b.services); else { allServices = b.services; repriceCart(b.services); }
     }
   }
-  if (!fromCache) { SERVICES_FRESH = true; if (b.stamp && !liveContent) liveContent = b.stamp; }
+  if (!fromCache) { SERVICES_FRESH = true; if (b.stamp && !liveContent) liveContent = b.stamp; loadPromoSlots(); }
   pageReady();
 }
 /** The home page is fully there: take the loading screens away (this page's and the front door's). Waits for the logo
@@ -1478,7 +1504,7 @@ function repriceCart(list) {
     if (!opt) return;
     const free = isConsultName(svc.name) && !parseNumbers(opt.discounted || opt.price).some(n => n > 0);
     const label = free ? 'Price after consultation' : (opt.label ? opt.label + ' · ' : '') + pesoText(opt.discounted || opt.price) + (opt.discounted ? ` (was ${pesoText(opt.price)})` : '');
-    cart[k] = Object.assign({}, item, { priceLabel: label, priceForTotal: opt.discounted || opt.price, regular: opt.price, base: { priceLabel: label, priceForTotal: opt.discounted || opt.price } });
+    cart[k] = Object.assign({}, item, { priceLabel: label, priceForTotal: opt.discounted || opt.price, regular: opt.price, base: { priceLabel: label, priceForTotal: opt.discounted || opt.price } }, itemPromoFields(svc, opt));
   });
   updateCartBar();
 }
@@ -1630,6 +1656,7 @@ function renderCategories(services) {
            <div class="sv-price">${esc(fromPriceText(s))}${promo}</div>
            ${s.duration > 0 ? `<div class="sv-time">${icon('clock', 13)}About ${esc(formatDuration(s.duration))}</div>` : ''}
            ${s.inclusion ? `<div class="inclusion">${esc(s.inclusion)}</div>` : ''}
+           ${s.promo && !na ? `<div class="ps-wrap" data-svc="${esc(pKey(s.name))}">${promoSlotsBox(s.promo, s.promo.name)}</div>` : ''}
          </div>
          ${na ? '<span class="sv-na-tag">Not available</span>' : ''}${opts.length && !na ? `<button type="button" class="sv-add"><span class="sv-add-t">+ Add</span></button>` : ''}
          <div class="length-options">${optionsHtml}${opts.length > 1 && opts.some(o => /\b(short|medium|long)\b/i.test(o.label || '')) ? `<div class="len-help"><button type="button" class="link-btn" onclick="event.stopPropagation(); showHairGuide()">Not sure which length? ${icon('help', 14)}</button></div>` : ''}</div>`;
@@ -1724,6 +1751,7 @@ function toggleCartItem(service, optIdx, btnEl, rowEl) {
   const label = free ? 'Price after consultation' : (opt.label ? opt.label + ' · ' : '') + pesoText(opt.discounted || opt.price) + (opt.discounted ? ` (was ${pesoText(opt.price)})` : '');
   const item = { name: service.name, category: service.category, option: opt.label, optionIdx: optIdx, priceLabel: label, priceForTotal: opt.discounted || opt.price, regular: opt.price, duration: service.duration };
   item.base = { priceLabel: item.priceLabel, priceForTotal: item.priceForTotal };   // its own price, for when it isn't in a bundle deal
+  Object.assign(item, itemPromoFields(service, opt));
   if (existingIdx !== -1) cart[existingIdx] = item;    // switching option keeps the service where it was in the list
   else cart.push(item);
   btnEl.classList.add('in-cart');
@@ -1738,9 +1766,9 @@ function sameName(a, b) { return String(a || '').trim().toLowerCase() === String
 function lowNum(t) { const n = parseNumbers(t); return n.length ? n[0] : 0; }
 /** Which cart items make up a bundle deal: the biggest saving first, each item in one bundle at most, the bundle price
  * shared over its services in proportion to their regular prices (the last one takes the rounding). */
-function bundlePlan(items) {
+function bundlePlan(items, list) {
   const used = items.map(() => null);
-  BUNDLES.slice().sort((a, b) => b.save - a.save).forEach(b => {
+  (list || BUNDLES).slice().sort((a, b) => b.save - a.save).forEach(b => {
     const pick = [];
     for (const p of b.parts) {
       const k = items.findIndex((it, j) => !used[j] && pick.indexOf(j) === -1 && sameName(it.name, p.name) && (!p.option || sameName(it.option, p.option)));
@@ -1758,9 +1786,13 @@ function bundlePlan(items) {
   return used;
 }
 function applyCartBundles() {
-  const plan = bundlePlan(cart);
+  // a promo or bundle with slots counts only at a branch (and on a date) that still has one; from step 3 on
+  const w = cartWhere();
+  const plan = bundlePlan(cart, BUNDLES.filter(b => promoOkFor(b.lim, b.name, w.branch, w.date)));
   cart.forEach((it, k) => {
     if (it.base) { it.priceLabel = it.base.priceLabel; it.priceForTotal = it.base.priceForTotal; }
+    delete it.promoOff;
+    if (it.promo && it.fb && !promoOkFor(it.promo, it.promo.name, w.branch, w.date)) { it.priceLabel = it.fb.priceLabel; it.priceForTotal = it.fb.priceForTotal; it.promoOff = true; }
     delete it.bundle;
     const p = plan[k];
     if (!p) return;
@@ -1768,6 +1800,142 @@ function applyCartBundles() {
     it.priceForTotal = p.share;
     it.priceLabel = (it.option ? it.option + ' · ' : '') + '₱' + p.share.toLocaleString('en-US') + ' bundle deal (was ' + pesoText(it.regular) + ')';
   });
+}
+// ---------- Promo slots (Settings > Event promotions: branches and slots) ----------
+// A promo can be for some branches only, with so many bookings per branch: for the whole promo, or per day. Shown only while
+// such a promo is on. The booking system counts the slots again when the booking is saved (inside its lock), so two
+// clients can't both take the last one; if it went meanwhile, the client sees the new total before anything is saved.
+/** A cart item's promo with slots, and its price without that promo (any other discount, or the regular price). */
+function itemPromoFields(svc, opt) {
+  if (!svc || !svc.promo || !opt) return { promo: null, fb: null };
+  const fbLabel = (opt.label ? opt.label + ' · ' : '') + pesoText(opt.fb || opt.price) + (opt.fb ? ` (was ${pesoText(opt.price)})` : '');
+  return { promo: svc.promo, fb: { priceLabel: fbLabel, priceForTotal: opt.fb || opt.price } };
+}
+/** The branch and date the cart is priced for: none before step 3. */
+function cartWhere() {
+  return { branch: currentStep >= 3 && selectedBranchChoice ? selectedBranchChoice.name : '', date: currentStep >= 3 && selectedDate ? selectedDate : '' };
+}
+function pKey(s) { return String(s || '').trim().toLowerCase(); }
+/** Slots left: null = no limit there, -1 = no promo at that branch, otherwise 0 or more (Daily with no date yet: a day's slots). */
+function promoLeft(lim, name, branch, date) {
+  const b = (lim.branches || []).find(x => sameName(x.branch, branch));
+  if (!b) return -1;
+  if (b.cap === null || b.cap === undefined) return null;
+  const u = (PROMO_USE[pKey(name)] || {})[pKey(branch)] || { t: 0, d: {} };
+  return Math.max(0, b.cap - (lim.daily ? (date ? ((u.d || {})[date] || 0) : 0) : (u.t || 0)));
+}
+/** Does the promo price apply at this branch and date? (no limits, or no branch yet = yes) */
+function promoOkFor(lim, name, branch, date) {
+  if (!lim) return true;
+  if (date && ((lim.start && date < lim.start) || (lim.end && date > lim.end))) return false;
+  if (!branch) return true;
+  const left = promoLeft(lim, name, branch, date);
+  return left === null || left > 0;
+}
+function mdLabel(dateStr) { const d = new Date(dateStr + 'T00:00:00'); return isNaN(d) ? dateStr : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+function slotWord(n) { return n + ' slot' + (n === 1 ? '' : 's'); }
+function slotLevel(n) { return n === null ? '' : n <= 0 ? 'full' : n === 1 ? 'last' : n <= 2 ? 'low' : ''; }
+/** The branches in the order the booking page lists them. */
+function promoBranchOrder(lim) {
+  const order = (allBranchesData || []).map(b => b.name);
+  return (lim.branches || []).slice().sort((a, b) => {
+    const i = order.findIndex(n => sameName(n, a.branch)), j = order.findIndex(n => sameName(n, b.branch));
+    return (i < 0 ? 99 : i) - (j < 0 ? 99 : j);
+  });
+}
+/** "Davao 1 branch · 8 slots left" for every branch of a promo (step 1, under the service or bundle). */
+function promoSlotsBox(lim, name) {
+  if (!lim || !(lim.branches || []).length) return '';
+  const lines = promoBranchOrder(lim).map(b => {
+    if (b.cap === null || b.cap === undefined) return `<div class="ps-l"><b>${esc(b.branch)} branch</b><span class="n">Promo here</span></div>`;
+    if (lim.daily) return `<div class="ps-l${b.cap <= 0 ? ' full' : ''}"><b>${esc(b.branch)} branch</b><span class="n">${b.cap <= 0 ? 'Full' : slotWord(b.cap) + ' a day'}</span></div>`;
+    const n = promoLeft(lim, name, b.branch, '');
+    return `<div class="ps-l ${slotLevel(n)}"><b>${esc(b.branch)} branch</b><span class="n">${n <= 0 ? 'Full' : n <= 2 ? 'Only ' + slotWord(n) + ' left!' : slotWord(n) + ' left'}</span></div>`;
+  }).join('');
+  const others = (allBranchesData || []).filter(x => !(lim.branches || []).some(b => sameName(b.branch, x.name)));
+  return `<div class="ps-box"><div class="ps-h"><span>🎁 Promo slots${lim.daily ? ' (per day)' : ''}</span><span>${lim.end ? 'until ' + esc(mdLabel(lim.end)) : ''}</span></div>${lines}` +
+    (lim.daily ? '<div class="ps-f">You’ll see how many are left when you pick a date.</div>' : '') +
+    (others.length ? `<div class="ps-f">Other branches: normal price.</div>` : '') + '</div>';
+}
+/** The step 1 slot lines again, with the latest counts. */
+function refreshPromoBoxes() {
+  document.querySelectorAll('#categoryList .ps-wrap').forEach(el => {
+    const s = (allServices || []).find(x => x.promo && pKey(x.name) === el.dataset.svc);
+    el.innerHTML = s ? promoSlotsBox(s.promo, s.promo.name) : '';
+  });
+  renderBundleCards();
+}
+function anyPromoSlots() { return (allServices || []).some(s => s.promo) || BUNDLES.some(b => b.lim); }
+/** The slots used so far (only fetched while some promo has slots). */
+function loadPromoSlots(then) {
+  if (!anyPromoSlots()) { PROMO_USE = {}; if (then) then(); return; }
+  google.script.run.withSuccessHandler(u => { PROMO_USE = u && typeof u === 'object' ? u : {}; refreshPromoBoxes(); updateCartBar(); if (then) then(); })
+    .withFailureHandler(() => { if (then) then(); }).getPromoSlotsPublic();
+}
+/** The promos with slots the cart has: [{ name, lim, label, items }] (a percent promo, or a bundle deal). */
+function cartPromos() {
+  const out = [];
+  const add = (name, lim, label, item) => { let p = out.find(x => sameName(x.name, name)); if (!p) { p = { name: name, lim: lim, label: label, items: [] }; out.push(p); } p.items.push(item.name); };
+  const plan = bundlePlan(cart);   // which bundles the cart makes, wherever it is booked
+  cart.forEach((it, k) => {
+    if (plan[k]) { if (plan[k].bundle.lim) add(plan[k].bundle.name, plan[k].bundle.lim, plan[k].bundle.name + ' bundle deal', it); return; }
+    if (it.promo) add(it.promo.name, it.promo, it.promo.pct + '% off', it);
+  });
+  return out;
+}
+function namesText(list) { return list.length < 2 ? (list[0] || '') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]; }
+/** Step 2: the badge in a branch tile's upper right (only when the cart has a promo with slots). */
+function branchSlotBadge(branchName) {
+  const ps = cartPromos();
+  if (!ps.length) return '';
+  const lefts = ps.map(p => ({ p: p, n: promoLeft(p.lim, p.name, branchName, '') })).filter(x => x.n !== -1);
+  if (!lefts.length) return '';
+  if (lefts.some(x => x.n === 0)) return '<span class="br-slot full">Promo full</span>';
+  const counted = lefts.filter(x => x.n !== null);
+  if (!counted.length) return '<span class="br-slot">🎁 Promo</span>';
+  if (counted.every(x => x.p.lim.daily)) { const n = Math.min.apply(null, counted.map(x => x.n)); return `<span class="br-slot">${slotWord(n)}/day</span>`; }
+  const n = Math.min.apply(null, counted.filter(x => !x.p.lim.daily).map(x => x.n));
+  return `<span class="br-slot ${slotLevel(n)}">${n === 1 ? '1 slot left!' : slotWord(n) + ' left'}</span>`;
+}
+/** Step 3: when the promo is valid, and what it means for the branch and the date picked. */
+function renderPromoDate() {
+  const box = document.getElementById('promoDateNote');
+  if (!box) return;
+  const ps = cartPromos(), branch = selectedBranchChoice ? selectedBranchChoice.name : '';
+  if (!ps.length) { box.innerHTML = ''; return; }
+  let html = '';
+  ps.forEach(p => {
+    const lim = p.lim, what = `<b>${esc(p.label)}</b>` + (/bundle deal$/.test(p.label) ? '' : ` on ${esc(namesText(p.items))}`);
+    const when = lim.start && lim.end ? ` is valid <b>${esc(mdLabel(lim.start))} – ${esc(mdLabel(lim.end))}</b>` : lim.end ? ` is valid until <b>${esc(mdLabel(lim.end))}</b>` : lim.start ? ` starts <b>${esc(mdLabel(lim.start))}</b>` : ' is on';
+    const left = branch ? promoLeft(lim, p.name, branch, selectedDate || '') : null;
+    const these = p.items.length > 1 ? 'those services are' : esc(p.items[0]) + ' is';
+    html += `<div class="pd-banner">🎁 ${what}${when}.` + (left === -1 || (!lim.daily && left === 0) ? '' : ` Days marked 🎁 get the promo price${lim.daily ? '; "promo full" days have no slots left at ' + esc(branch) : ''}.`) + '</div>';
+    if (left === -1) html += `<div class="pd-note warn">This promo isn’t offered at ${esc(branch)}, so ${these} at the normal price here. Go back to pick another branch to keep it.</div>`;
+    else if (!lim.daily && left === 0) html += `<div class="pd-note warn">The promo is full at ${esc(branch)}, so ${these} at the normal price here. Go back to pick another branch to keep it.</div>`;
+    else if (selectedDate) {
+      const d = mdLabel(selectedDate);
+      if (lim.end && selectedDate > lim.end) html += `<div class="pd-note warn">The promo ends ${esc(mdLabel(lim.end))}, so on ${esc(d)} ${these} at the normal price. Pick ${esc(mdLabel(lim.end))} or earlier to keep it.</div>`;
+      else if (lim.start && selectedDate < lim.start) html += `<div class="pd-note warn">The promo starts ${esc(mdLabel(lim.start))}, so on ${esc(d)} ${these} at the normal price. Pick ${esc(mdLabel(lim.start))} or later to get it.</div>`;
+      else if (left === 0) html += `<div class="pd-note warn">No promo slots left at ${esc(branch)} on ${esc(d)}, so ${these} at the normal price that day. Pick another 🎁 day to keep it.</div>`;
+      else if (left !== null && left <= 2) html += `<div class="pd-note warn">⚡ Only ${slotWord(left)} left at ${esc(branch)} on ${esc(d)}. Book now to keep the promo price.</div>`;
+      else html += `<div class="pd-note good">🎁 The promo price applies on ${esc(d)}.</div>`;
+    }
+  });
+  box.innerHTML = html;
+}
+/** Step 3 calendar: a day that gets the promo (🎁), or a Daily promo's full day. */
+function promoDayClass(key) {
+  const ps = cartPromos(), branch = selectedBranchChoice ? selectedBranchChoice.name : '';
+  if (!ps.length || !branch) return '';
+  let deal = false, full = false;
+  ps.forEach(p => {
+    const lim = p.lim;
+    if ((lim.start && key < lim.start) || (lim.end && key > lim.end)) return;
+    const left = promoLeft(lim, p.name, branch, key);
+    if (left === -1) return;
+    if (left === null || left > 0) deal = true; else if (lim.daily) full = true;
+  });
+  return deal ? ' pdeal' : full ? ' pdfull' : '';
 }
 function bundleInCart(b) { return cart.some(i => i.bundle === b.id); }
 function serviceRow(name) { return Array.from(document.querySelectorAll('#categoryList .service-row')).find(r => r.dataset.serviceName === String(name).toLowerCase()) || null; }
@@ -1807,7 +1975,7 @@ function bundleCardHtml(b) {
   return `<div class="bcard${inCart ? ' in' : ''}"><div><div class="bc-name">${names.join(' +<br>')}</div>` +
     (b.name && !sameName(b.name, partsText) ? `<div class="bc-promo">${esc(b.name)}</div>` : '') +
     `<div class="bc-price">₱${b.price.toLocaleString('en-US')}${b.save > 0 ? `<s>₱${b.regular.toLocaleString('en-US')}</s>` : ''}</div></div>` +
-    `<div class="bc-side">${b.save > 0 ? `<span class="bc-save">SAVE ₱${b.save.toLocaleString('en-US')}</span><span class="bc-off">${b.pct}% OFF</span>` : ''}</div>` +
+    `<div class="bc-side">${b.save > 0 ? `<span class="bc-save">SAVE ₱${b.save.toLocaleString('en-US')}</span><span class="bc-off">${b.pct}% OFF</span>` : ''}</div>` + promoSlotsBox(b.lim, b.name) +
     `<div class="bc-meta"><span class="bc-until">${esc(until)}</span><button type="button" class="bc-add" onclick="toggleBundle('${b.id}')">${inCart ? icon('check', 15) + 'Added' : '+ Add'}</button></div></div>`;
 }
 /** The Bundles category: Hair bundles, then Nail bundles (a group with none is left out). */
@@ -1916,6 +2084,8 @@ function proceedToBranch() {
   if (allBranchesData.length) renderBranches(allBranchesData);   // the branches came with the start-up answer
   else { document.getElementById('branchGrid').innerHTML = '<div class="loading">Loading...</div>'; google.script.run.withSuccessHandler(renderBranches).withFailureHandler(err => showError('branchGrid', err)).getBranches(); }
   goToStep(2);
+  // a promo with slots in the cart: the latest counts for the branch badges
+  if (cartPromos().length) loadPromoSlots(() => { if (currentStep === 2 && allBranchesData.length && !rebookBranchName) renderBranches(allBranchesData); });
 }
 function renderBranches(branches) {
   const el = document.getElementById('branchGrid');
@@ -1934,7 +2104,7 @@ function renderBranches(branches) {
     const addr = String(b.address || '').trim();
     const cm = /[,\s]+((?:[A-Z][\w.'-]*\s+)*City)\.?$/.exec(addr);
     const street = cm ? addr.slice(0, cm.index).replace(/[,\s]+$/, '') : addr;
-    opt.innerHTML = `${icon('pin', 24)}<div class="br-name">${esc(b.name)}</div>${street ? `<div class="br-addr">${esc(street)}</div>` : ''}${cm ? `<span class="br-city">${esc(cm[1])}</span>` : ''}${isLast ? '<span class="last-tag">Your last visit</span>' : ''}`;
+    opt.innerHTML = `${branchSlotBadge(b.name)}${icon('pin', 24)}<div class="br-name">${esc(b.name)}</div>${street ? `<div class="br-addr">${esc(street)}</div>` : ''}${cm ? `<span class="br-city">${esc(cm[1])}</span>` : ''}${isLast ? '<span class="last-tag">Your last visit</span>' : ''}`;
     opt.onclick = () => selectBranch(b, opt);
     opt.onkeydown = e => { if (e.key === 'Enter') opt.click(); };
     grid.appendChild(opt);
@@ -2025,6 +2195,9 @@ function startDateTimeFlow() {
   plannerYear = today.getFullYear();
   plannerMonth = today.getMonth();
   renderPlannerMonth();
+  renderPromoDate();
+  // a promo with slots: the latest counts per day, then the calendar's promo marks again
+  if (cartPromos().length) loadPromoSlots(() => { if (currentStep === 3) { renderPromoDate(); if (plannerData) drawPlannerGrid(plannerData); } });
 }
 let monthSlide = '';
 function changeMonth(delta) {
@@ -2051,7 +2224,9 @@ function prefetchNextMonth() {
   loadMonth(y, m, null, null);
 }
 function dateKey(y, m, d) { return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+let plannerData = null;   // the month on screen, so the promo marks can be drawn again
 function drawPlannerGrid(data) {
+  plannerData = data;
   const grid = document.getElementById('plannerGrid');
   grid.innerHTML = '';
   grid.classList.remove('slide-l', 'slide-r');
@@ -2065,7 +2240,7 @@ function drawPlannerGrid(data) {
     const key = dateKey(plannerYear, plannerMonth, d);
     const status = data[key] || 'outOfRange';
     const cell = document.createElement('div');
-    cell.className = 'planner-cell ' + status + (key === todayKey ? ' today' : '') + (key === selectedDate ? ' selected' : '');
+    cell.className = 'planner-cell ' + status + (key === todayKey ? ' today' : '') + (key === selectedDate ? ' selected' : '') + (status === 'available' ? promoDayClass(key) : '');
     cell.innerHTML = `<span>${d}</span><span class="planner-dot"></span>`;
     if (status === 'available') { cell.onclick = () => selectPlannerDate(key, cell); cell.setAttribute('role', 'button'); }
     grid.appendChild(cell);
@@ -2075,6 +2250,7 @@ function selectPlannerDate(dateStr, cellEl) {
   document.querySelectorAll('.planner-cell').forEach(c => c.classList.remove('selected'));
   cellEl.classList.add('selected');
   selectedDate = dateStr;
+  updateCartBar(); renderPromoDate();   // the promo price, or not, for this day
   // the calendar folds away into a date card; "Change date" opens it again
   setTimeout(() => { if (selectedDate === dateStr) showDateCard(dateStr); }, 140);
   loadSlots();
@@ -2094,6 +2270,7 @@ function reopenCalendar() {
   document.getElementById('slotArea').innerHTML = '';
   document.getElementById('branchNotice').innerHTML = '';
   selectedTime = null;
+  renderPromoDate();
 }
 function loadSlots() {
   const d = selectedDate, req = plannerRequest(), branch = selectedBranchChoice.name;
@@ -2509,6 +2686,7 @@ function submitBooking() {
   }, common);
   google.script.run.withSuccessHandler(handleBookingResult).withFailureHandler(onFail).createComboBooking(payload);
 }
+function promoGoneReview() { currentStep = 5; updateCartBar(); renderSummary(); goToStep(5); }
 function showError(elementId, err) {
   document.getElementById(elementId).innerHTML = `<div class="meta" style="color:var(--error);">Something went wrong: ${err.message || err}. Please try again or contact us directly.</div>`;
 }
@@ -2585,6 +2763,10 @@ function handleBookingResult(res) {
       <div class="bk-note" style="margin-top:8px;">Save your booking reference and phone number. You can use them under "Manage your booking" on the home page to cancel or reschedule.</div>`;
     cart = [];
     document.getElementById('cartBar').classList.add('hidden');
+  } else if (res.promoGone) {
+    // the last promo slot was just taken: the new counts, the new prices, and the client confirms again
+    if (res.use && typeof res.use === 'object') PROMO_USE = res.use;
+    box.innerHTML = `<div class="bk-fail"><b>The promo just ran out</b><div class="meta">${esc(res.message)}</div><button class="primary" onclick="promoGoneReview()">See the new total</button></div>`;
   } else {
     box.innerHTML = `<div class="bk-fail"><b>Booking failed</b><div class="meta">${esc(res.message)}</div><button class="primary" onclick="goToStep(3)">Pick another time</button></div>`;
   }
@@ -3535,9 +3717,9 @@ function hasDiscountIntent(text) { return tokenize(text).some(w => DISCOUNT_WORD
 function activePromotionsReply() {
   const list = chatActivePromos || [];
   if (!list.length) return "There's no discount or promotion running right now — check back soon!";
-  return list.map(p => p.kind === 'bundle'
+  return list.map(p => (p.kind === 'bundle'
     ? '**' + p.name + '** — bundle deal: ' + p.appliesTo + ' for ₱' + Number(p.price).toLocaleString('en-US') + (p.save ? ' (save ₱' + Number(p.save).toLocaleString('en-US') + ')' : '') + '. Find it under **Bundles** when you book.'
-    : '**' + p.name + '** — ' + p.pct + '% off' + (p.appliesTo ? ' on ' + p.appliesTo : '') + '.').join('\n');
+    : '**' + p.name + '** — ' + p.pct + '% off' + (p.appliesTo ? ' on ' + p.appliesTo : '') + '.') + (p.where ? ' Only at: ' + p.where + '.' : '')).join('\n');
 }
 
 // ---------- Fallback: distinguishes "this looks business-related but I can't match it" from "I have no idea" ----------
@@ -3704,7 +3886,11 @@ function openTodayCard(list) {
 function promosCard() {
   const list = chatActivePromos || [];
   if (!list.length) { appendMessage('bot', "There's no discount or promotion running right now. Check back soon!", [{ label: 'See all services', run: chatStartBooking }]); return; }
-  appendCard({ title: 'Promos right now', rows: list.map(p => p.kind === 'bundle' ? [p.appliesTo + ' bundle', '₱' + Number(p.price).toLocaleString('en-US') + (p.save ? ', save ₱' + Number(p.save).toLocaleString('en-US') : '')] : [p.name + (p.appliesTo ? ' (' + p.appliesTo + ')' : ''), p.pct + '% off']), actions: [{ label: 'Book now', primary: true, run: chatStartBooking }] });
+  appendCard({ title: 'Promos right now', rows: list.map(p => {
+    const row = p.kind === 'bundle' ? [p.appliesTo + ' bundle', '₱' + Number(p.price).toLocaleString('en-US') + (p.save ? ', save ₱' + Number(p.save).toLocaleString('en-US') : '')] : [p.name + (p.appliesTo ? ' (' + p.appliesTo + ')' : ''), p.pct + '% off'];
+    if (p.where) row[0] += ' · only at ' + p.where;
+    return row;
+  }), actions: [{ label: 'Book now', primary: true, run: chatStartBooking }] });
 }
 let chatSocialLinks = [];
 // "Call us": the salon's main hotline (Settings > Chat answers), only during call hours (8:30 AM to 4:30 PM, salon time)

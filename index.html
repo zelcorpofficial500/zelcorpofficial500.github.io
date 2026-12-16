@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.07-peso-off">
+  <meta name="zel-build" content="2026.12.16-fixed-price">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -1560,7 +1560,7 @@ function fromPriceText(s) {
 }
 /** A Consultation service: the client isn't sure what to get, so the hairstylist recommends a service at the salon. */
 /** A service's discount as clients read it: "₱1,000 off" (a peso-off promo) or "20% off"; '' when none. */
-function offText(s) { return s && s.discountAmt > 0 ? '₱' + Number(s.discountAmt).toLocaleString('en-US') + ' off' : s && s.discountPct > 0 ? s.discountPct + '% off' : ''; }
+function offText(s) { return s && s.discountFixed > 0 ? '₱' + Number(s.discountFixed).toLocaleString('en-US') + ' any length' : s && s.discountAmt > 0 ? '₱' + Number(s.discountAmt).toLocaleString('en-US') + ' off' : s && s.discountPct > 0 ? s.discountPct + '% off' : ''; }
 function isConsultName(name) { return /consult/i.test(String(name || '')); }
 function consultService() { return (allServices || []).find(s => isConsultName(s.name) && (s.options || []).length && !s.unavailable) || null; }
 function renderConsultCard() {
@@ -1810,6 +1810,7 @@ function applyCartBundles() {
 /** A cart item's promo with slots, and its price without that promo (any other discount, or the regular price). */
 function itemPromoFields(svc, opt) {
   if (!svc || !svc.promo || !opt) return { promo: null, fb: null };
+  if ((opt.discounted || opt.price) === (opt.fb || opt.price)) return { promo: null, fb: null };   // the promo doesn't lower this length: no slot
   const fbLabel = (opt.label ? opt.label + ' · ' : '') + pesoText(opt.fb || opt.price) + (opt.fb ? ` (was ${pesoText(opt.price)})` : '');
   return { promo: svc.promo, fb: { priceLabel: fbLabel, priceForTotal: opt.fb || opt.price } };
 }
@@ -1881,7 +1882,7 @@ function cartPromos() {
   const plan = bundlePlan(cart);   // which bundles the cart makes, wherever it is booked
   cart.forEach((it, k) => {
     if (plan[k]) { if (plan[k].bundle.lim) add(plan[k].bundle.name, plan[k].bundle.lim, plan[k].bundle.name + ' bundle deal', it); return; }
-    if (it.promo) add(it.promo.name, it.promo, it.promo.amount ? '₱' + Number(it.promo.amount).toLocaleString('en-US') + ' off' : it.promo.pct + '% off', it);
+    if (it.promo) add(it.promo.name, it.promo, it.promo.fixed ? '₱' + Number(it.promo.fixed).toLocaleString('en-US') + ' any length' : it.promo.amount ? '₱' + Number(it.promo.amount).toLocaleString('en-US') + ' off' : it.promo.pct + '% off', it);
   });
   return out;
 }
@@ -3716,7 +3717,7 @@ function packagesReply() {
 // ---------- Discounts: only when nothing more specific (like a named service) already answered it ----------
 const DISCOUNT_WORDS = ['discount', 'discounts', 'promo', 'promos', 'promotion', 'promotions', 'sale', 'deal', 'deals'];
 function hasDiscountIntent(text) { return tokenize(text).some(w => DISCOUNT_WORDS.includes(w)); }
-function promoOffWord(p) { return p.amount > 0 ? '₱' + Number(p.amount).toLocaleString('en-US') + ' off each service' : p.pct + '% off'; }
+function promoOffWord(p) { return p.fixed > 0 ? 'promo price ₱' + Number(p.fixed).toLocaleString('en-US') + ' (any length)' : p.amount > 0 ? '₱' + Number(p.amount).toLocaleString('en-US') + ' off each service' : p.pct + '% off'; }
 function activePromotionsReply() {
   const list = chatActivePromos || [];
   if (!list.length) return "There's no discount or promotion running right now — check back soon!";

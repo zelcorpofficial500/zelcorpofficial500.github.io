@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.19-promo-note">
+  <meta name="zel-build" content="2026.12.19-promo-lengths">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -1562,7 +1562,16 @@ function fromPriceText(s) {
 }
 /** A Consultation service: the client isn't sure what to get, so the hairstylist recommends a service at the salon. */
 /** A service's discount as clients read it: "₱1,000 off" (a peso-off promo) or "20% off"; '' when none. */
-function offText(s) { return s && s.discountFixed > 0 ? '₱' + Number(s.discountFixed).toLocaleString('en-US') + ' any length' : s && s.discountAmt > 0 ? '₱' + Number(s.discountAmt).toLocaleString('en-US') + ' off' : s && s.discountPct > 0 ? s.discountPct + '% off' : ''; }
+function offText(s) {
+  if (!s) return '';
+  if (s.promoDeals > 1) return 'Promo prices';   // its lengths have different promos: each button shows its own price
+  return promoWord(s.discountFixed, s.discountAmt, s.discountPct, s.discountLens);
+}
+/** "₱2,499 any length", "₱2,499 (Short & Medium)", "₱1,000 off", "20% off (Short)". */
+function promoWord(fixed, amount, pct, lens) {
+  const only = lens ? ' (' + lens + ')' : '', n = v => '₱' + Number(v).toLocaleString('en-US');
+  return fixed > 0 ? n(fixed) + (only || ' any length') : amount > 0 ? n(amount) + ' off' + only : pct > 0 ? pct + '% off' + only : '';
+}
 function isConsultName(name) { return /consult/i.test(String(name || '')); }
 function consultService() { return (allServices || []).find(s => isConsultName(s.name) && (s.options || []).length && !s.unavailable) || null; }
 function renderConsultCard() {
@@ -1661,7 +1670,7 @@ function renderCategories(services) {
            ${s.duration > 0 ? `<div class="sv-time">${icon('clock', 13)}About ${esc(formatDuration(s.duration))}</div>` : ''}
            ${s.inclusion ? `<div class="inclusion">${esc(s.inclusion)}</div>` : ''}
            ${na ? '' : promoNoteHtml(s.promoNote)}
-           ${s.promo && !na ? `<div class="ps-wrap" data-svc="${esc(pKey(s.name))}">${promoSlotsBox(s.promo, s.promo.name)}</div>` : ''}
+           ${s.promo && !na ? `<div class="ps-wrap" data-svc="${esc(pKey(s.name))}">${servicePromoBoxes(s)}</div>` : ''}
          </div>
          ${na ? '<span class="sv-na-tag">Not available</span>' : ''}${opts.length && !na ? `<button type="button" class="sv-add"><span class="sv-add-t">+ Add</span></button>` : ''}
          <div class="length-options">${optionsHtml}${opts.length > 1 && opts.some(o => /\b(short|medium|long)\b/i.test(o.label || '')) ? `<div class="len-help"><button type="button" class="link-btn" onclick="event.stopPropagation(); showHairGuide()">Not sure which length? ${icon('help', 14)}</button></div>` : ''}</div>`;
@@ -1812,10 +1821,11 @@ function applyCartBundles() {
 // clients can't both take the last one; if it went meanwhile, the client sees the new total before anything is saved.
 /** A cart item's promo with slots, and its price without that promo (any other discount, or the regular price). */
 function itemPromoFields(svc, opt) {
-  if (!svc || !svc.promo || !opt) return { promo: null, fb: null };
+  const lp = svc && opt ? (svc.promos ? opt.lp : svc.promo) : null;   // each length can have its own promo, or none
+  if (!lp) return { promo: null, fb: null };
   if ((opt.discounted || opt.price) === (opt.fb || opt.price)) return { promo: null, fb: null };   // the promo doesn't lower this length: no slot
   const fbLabel = (opt.label ? opt.label + ' · ' : '') + pesoText(opt.fb || opt.price) + (opt.fb ? ` (was ${pesoText(opt.price)})` : '');
-  return { promo: svc.promo, fb: { priceLabel: fbLabel, priceForTotal: opt.fb || opt.price } };
+  return { promo: lp, fb: { priceLabel: fbLabel, priceForTotal: opt.fb || opt.price } };
 }
 /** The branch and date the cart is priced for: none before step 3. */
 function cartWhere() {
@@ -1852,7 +1862,7 @@ function promoBranchOrder(lim) {
 /** The Owner's note on a promo ("Up to medium length only"), under the service or bundle. */
 function promoNoteHtml(note) { return note ? `<div class="promo-note"><b>Note:</b> ${esc(note)}</div>` : ''; }
 /** "Davao 1 branch · 8 slots left" for every branch of a promo (step 1, under the service or bundle). */
-function promoSlotsBox(lim, name) {
+function promoSlotsBox(lim, name, title) {
   if (!lim || !(lim.branches || []).length) return '';
   const lines = promoBranchOrder(lim).map(b => {
     if (b.cap === null || b.cap === undefined) return `<div class="ps-l"><b>${esc(b.branch)} branch</b><span class="n">Promo here</span></div>`;
@@ -1861,15 +1871,20 @@ function promoSlotsBox(lim, name) {
     return `<div class="ps-l ${slotLevel(n)}"><b>${esc(b.branch)} branch</b><span class="n">${n <= 0 ? 'Full' : n <= 2 ? 'Only ' + slotWord(n) + ' left!' : slotWord(n) + ' left'}</span></div>`;
   }).join('');
   const others = (allBranchesData || []).filter(x => !(lim.branches || []).some(b => sameName(b.branch, x.name)));
-  return `<div class="ps-box"><div class="ps-h"><span>🎁 Promo slots${lim.daily ? ' (per day)' : ''}</span><span>${lim.end ? 'until ' + esc(mdLabel(lim.end)) : ''}</span></div>${lines}` +
+  return `<div class="ps-box"><div class="ps-h"><span>🎁 ${title ? esc(title) + ' slots' : 'Promo slots'}${lim.daily ? ' (per day)' : ''}</span><span>${lim.end ? 'until ' + esc(mdLabel(lim.end)) : ''}</span></div>${lines}` +
     (lim.daily ? '<div class="ps-f">You’ll see how many are left when you pick a date.</div>' : '') +
     (others.length ? `<div class="ps-f">Other branches: normal price.</div>` : '') + '</div>';
+}
+/** A service's slot lines: one box per promo its lengths have (named when there is more than one). */
+function servicePromoBoxes(s) {
+  const list = s.promos || [s.promo];
+  return list.map(p => promoSlotsBox(p, p.name, list.length > 1 ? promoWord(p.fixed, p.amount, p.pct, p.lens) : '')).join('');
 }
 /** The step 1 slot lines again, with the latest counts. */
 function refreshPromoBoxes() {
   document.querySelectorAll('#categoryList .ps-wrap').forEach(el => {
     const s = (allServices || []).find(x => x.promo && pKey(x.name) === el.dataset.svc);
-    el.innerHTML = s ? promoSlotsBox(s.promo, s.promo.name) : '';
+    el.innerHTML = s ? servicePromoBoxes(s) : '';
   });
   renderBundleCards();
 }
@@ -1887,7 +1902,7 @@ function cartPromos() {
   const plan = bundlePlan(cart);   // which bundles the cart makes, wherever it is booked
   cart.forEach((it, k) => {
     if (plan[k]) { if (plan[k].bundle.lim) add(plan[k].bundle.name, plan[k].bundle.lim, plan[k].bundle.name + ' bundle deal', it); return; }
-    if (it.promo) add(it.promo.name, it.promo, it.promo.fixed ? '₱' + Number(it.promo.fixed).toLocaleString('en-US') + ' any length' : it.promo.amount ? '₱' + Number(it.promo.amount).toLocaleString('en-US') + ' off' : it.promo.pct + '% off', it);
+    if (it.promo) add(it.promo.name, it.promo, promoWord(it.promo.fixed, it.promo.amount, it.promo.pct, it.promo.lens), it);
   });
   return out;
 }
@@ -3552,7 +3567,7 @@ function serviceOptionReply(service, option) {
   const dur = service.duration ? ' (about ' + durationText(service.duration) + ')' : '';
   const price = pesoText(option.discounted || option.price);
   let msg = '**' + service.name + (option.label ? ', ' + option.label : '') + '** — ' + price + dur + '.';
-  if (offText(service) && option.discounted) msg += ' (' + offText(service) + ' already applied.)';
+  if (offText(service) && option.discounted) msg += ' (' + (service.promoDeals > 1 || service.discountLens || service.discountFixed ? 'Discount' : offText(service)) + ' already applied.)';
   return msg;
 }
 /** True if EVERY word of this option's label appears in the message — so a multi-word label like "With Nail
@@ -3738,7 +3753,7 @@ function packagesReply() {
 // ---------- Discounts: only when nothing more specific (like a named service) already answered it ----------
 const DISCOUNT_WORDS = ['discount', 'discounts', 'promo', 'promos', 'promotion', 'promotions', 'sale', 'deal', 'deals'];
 function hasDiscountIntent(text) { return tokenize(text).some(w => DISCOUNT_WORDS.includes(w)); }
-function promoOffWord(p) { return p.fixed > 0 ? 'promo price ₱' + Number(p.fixed).toLocaleString('en-US') + ' (any length)' : p.amount > 0 ? '₱' + Number(p.amount).toLocaleString('en-US') + ' off each service' : p.pct + '% off'; }
+function promoOffWord(p) { return p.fixed > 0 ? 'promo price ₱' + Number(p.fixed).toLocaleString('en-US') + (p.lens ? ' (' + p.lens + ' only)' : ' (any length)') : (p.amount > 0 ? '₱' + Number(p.amount).toLocaleString('en-US') + ' off each service' : p.pct + '% off') + (p.lens ? ' (' + p.lens + ' only)' : ''); }
 function activePromotionsReply() {
   const list = chatActivePromos || [];
   if (!list.length) return "There's no discount or promotion running right now — check back soon!";

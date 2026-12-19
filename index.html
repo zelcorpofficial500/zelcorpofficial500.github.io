@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.16-fixed-price">
+  <meta name="zel-build" content="2026.12.19-two-roles">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -2248,6 +2248,13 @@ function drawPlannerGrid(data) {
     if (status === 'available') { cell.onclick = () => selectPlannerDate(key, cell); cell.setAttribute('role', 'button'); }
     grid.appendChild(cell);
   }
+  // hair + nails, but the only person free for both is the same one: say so instead of just showing full days
+  const anyOpen = Object.keys(data).some(k => data[k] === 'available');
+  if (data.onePerson && !anyOpen) document.getElementById('branchNotice').innerHTML = onePersonNote();
+  else if (document.getElementById('onePersonNote')) document.getElementById('branchNotice').innerHTML = '';
+}
+function onePersonNote() {
+  return `<div class="meta" id="onePersonNote">At <span class="branch-tag">${esc(selectedBranchChoice.name)}</span> the same person does hair and nails, so they can't be done at the same time. Please make two bookings: one for hair, and one for nails at a different time. Or choose another branch.</div>`;
 }
 function selectPlannerDate(dateStr, cellEl) {
   document.querySelectorAll('.planner-cell').forEach(c => c.classList.remove('selected'));
@@ -2306,6 +2313,7 @@ function renderSlots(result) {
   }
   notice.innerHTML = `<div class="meta">At <span class="branch-tag">${result.branch}</span> on this date</div>`;
   const area = document.getElementById('slotArea');
+  if (!result.slots.length && result.onePerson) { notice.innerHTML = onePersonNote(); area.innerHTML = ''; return; }
   if (!result.slots.length) { area.innerHTML = '<div class="meta">No open slots this day — try another date.</div>'; return; }
   const hm = t => { const p = String(t).split(':').map(Number); return p[0] * 60 + (p[1] || 0); };
   // times grouped into Morning / Afternoon / Evening, appearing one after another
@@ -2388,9 +2396,17 @@ function staffPriceInfo(staff, phase) {
 }
 const isLastStylist = st => rebookStaffText && st.name && rebookStaffText.indexOf(st.name) !== -1;
 function renderStaff(staff, phase) {
+  // hair and nails are done at the same time: whoever was picked for hair can't also do the nails
+  const busy = phase === 'nail' && staffFlow.length > 1 && assignment.hair && !assignment.hair.isAny ? assignment.hair.name : '';
+  const others = busy ? staff.filter(st => st.name !== busy) : staff, onlyBusy = staff.length > 0 && !others.length;
+  staff = others;
   staffList = staff;
   const el = document.getElementById('staffGrid');
   el.innerHTML = '';
+  if (onlyBusy) {
+    el.innerHTML = `<div class="meta">${esc(busy)} is the only one free for nails at that time, and is already doing your hair. <button class="link" style="padding:6px 0 0;" onclick="staffBack()">Choose someone else for hair</button></div>`;
+    return;
+  }
   if (!staff.length) {
     el.innerHTML = `<div class="meta">That time just filled up for a ${phaseLabel(phase).toLowerCase()} — someone else may have booked it a moment ago. <button class="link" style="padding:6px 0 0;" onclick="goToStep(3)">Pick another time</button></div>`;
     return;
@@ -3803,7 +3819,7 @@ function weekSchedule(kind, target, next) {
 function weekCard(res) {
   hideTyping();
   if (!res || !res.found) { appendMessage('bot', "I couldn't find that. Tap Book an Appointment to see our team and branches.", [{ label: 'Book an Appointment', primary: true, run: chatStartBooking }]); return; }
-  const staff = res.kind === 'staff', nailType = t => /nail/i.test(t || '');
+  const staff = res.kind === 'staff', nailType = t => /nail/i.test(t || ''), bothType = t => nailType(t) && /hair/i.test(t);
   const again = () => weekSchedule(res.kind, staff ? res.name : { name: res.branch }, !res.next);
   const flip = { label: res.next ? 'This week' : 'Next week', run: () => { appendMessage('user', res.next ? 'This week' : 'Next week'); again(); } };
   if (!res.days.length) { appendMessage('bot', "We don't take bookings that far ahead yet, so next week's schedule isn't set. Ask me again closer to the date.", [flip]); return; }
@@ -3813,13 +3829,13 @@ function weekCard(res) {
     let val;
     if (staff) val = d.branch ? esc(prettyBranchName(d.branch)) : '<span class="wk-off">' + esc(d.off || 'Day off') + '</span>';
     else if (d.closed) val = '<span class="wk-off">Closed</span>';
-    else val = d.staff.length ? '<div class="wk-names">' + d.staff.map(s => '<span class="wk-name' + (nailType(s.type) ? ' nail' : '') + '">' + esc(s.name) + '<i>' + (nailType(s.type) ? 'N' : 'H') + '</i></span>').join('') + '</div>' : '<span class="wk-off">Nobody scheduled</span>';
+    else val = d.staff.length ? '<div class="wk-names">' + d.staff.map(s => '<span class="wk-name' + (nailType(s.type) ? ' nail' : '') + '">' + esc(s.name) + '<i>' + (bothType(s.type) ? 'H+N' : nailType(s.type) ? 'N' : 'H') + '</i></span>').join('') + '</div>' : '<span class="wk-off">Nobody scheduled</span>';
     const today = d.date === res.today;
     return '<div class="wk-row' + (today ? ' today' : '') + '"><div class="wk-day">' + (today ? 'Today' : short(d.date, { weekday: 'short' })) + '<small>' + short(d.date, { month: 'short', day: 'numeric' }) + '</small></div><div class="wk-val">' + val + '</div></div>';
   }).join('');
   const range = short(res.days[0].date, { month: 'short', day: 'numeric' }) + ' – ' + short(res.days[res.days.length - 1].date, { month: 'short', day: 'numeric' });
   const title = staff ? res.name + (res.next ? '’s schedule next week' : '’s week') : 'Who’s working at ' + prettyBranchName(res.branch) + (res.next ? ' next week' : '');
-  const sub = staff ? (nailType(res.type) ? 'Nail tech' : 'Hairstylist') + ' · ' + range : range + ' · H = hair, N = nails';
+  const sub = staff ? (bothType(res.type) ? 'Hairstylist and nail tech' : nailType(res.type) ? 'Nail tech' : 'Hairstylist') + ' · ' + range : range + ' · H = hair, N = nails';
   const note = (staff ? 'Schedules can change. The booking page always shows the latest.' : 'Choose a stylist when you book, or pick Any Staff.') +
     (res.days.length < 7 ? ' Only the days we take bookings for are shown.' : '');
   const el = document.createElement('div');

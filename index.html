@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.19-two-roles">
+  <meta name="zel-build" content="2026.12.19-promo-note">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -566,6 +566,8 @@
     .bcard.in .bc-add{ background:#14743a; border-color:#14743a; color:#fff; }
     .sv-bundle{ color:var(--promo); font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
     /* promo slots: "Davao 1 branch · 8 slots left" under a promo service or bundle (only while a promo with slots is on) */
+    .promo-note{ margin-top:6px; font-size:12.5px; line-height:1.45; color:#7a4a00; background:#fff6e0; border-left:3px solid #e0a52a; border-radius:4px; padding:5px 9px; text-align:left; overflow-wrap:anywhere; }
+    .bcard .promo-note{ grid-column:1 / -1; }
     .ps-box{ margin-top:8px; border:1px solid #f1d27a; background:#fffbea; border-radius:10px; padding:7px 9px; font-size:12.5px; text-align:left; }
     .bcard .ps-box{ grid-column:1 / -1; margin-top:4px; }
     .ps-h{ display:flex; justify-content:space-between; gap:8px; font-size:11.5px; font-weight:600; color:#6b4a00; margin-bottom:4px; }
@@ -1658,6 +1660,7 @@ function renderCategories(services) {
            <div class="sv-price">${esc(fromPriceText(s))}${promo}</div>
            ${s.duration > 0 ? `<div class="sv-time">${icon('clock', 13)}About ${esc(formatDuration(s.duration))}</div>` : ''}
            ${s.inclusion ? `<div class="inclusion">${esc(s.inclusion)}</div>` : ''}
+           ${na ? '' : promoNoteHtml(s.promoNote)}
            ${s.promo && !na ? `<div class="ps-wrap" data-svc="${esc(pKey(s.name))}">${promoSlotsBox(s.promo, s.promo.name)}</div>` : ''}
          </div>
          ${na ? '<span class="sv-na-tag">Not available</span>' : ''}${opts.length && !na ? `<button type="button" class="sv-add"><span class="sv-add-t">+ Add</span></button>` : ''}
@@ -1846,6 +1849,8 @@ function promoBranchOrder(lim) {
     return (i < 0 ? 99 : i) - (j < 0 ? 99 : j);
   });
 }
+/** The Owner's note on a promo ("Up to medium length only"), under the service or bundle. */
+function promoNoteHtml(note) { return note ? `<div class="promo-note"><b>Note:</b> ${esc(note)}</div>` : ''; }
 /** "Davao 1 branch · 8 slots left" for every branch of a promo (step 1, under the service or bundle). */
 function promoSlotsBox(lim, name) {
   if (!lim || !(lim.branches || []).length) return '';
@@ -1978,7 +1983,7 @@ function bundleCardHtml(b) {
   return `<div class="bcard${inCart ? ' in' : ''}"><div><div class="bc-name">${names.join(' +<br>')}</div>` +
     (b.name && !sameName(b.name, partsText) ? `<div class="bc-promo">${esc(b.name)}</div>` : '') +
     `<div class="bc-price">₱${b.price.toLocaleString('en-US')}${b.save > 0 ? `<s>₱${b.regular.toLocaleString('en-US')}</s>` : ''}</div></div>` +
-    `<div class="bc-side">${b.save > 0 ? `<span class="bc-save">SAVE ₱${b.save.toLocaleString('en-US')}</span><span class="bc-off">${b.pct}% OFF</span>` : ''}</div>` + promoSlotsBox(b.lim, b.name) +
+    `<div class="bc-side">${b.save > 0 ? `<span class="bc-save">SAVE ₱${b.save.toLocaleString('en-US')}</span><span class="bc-off">${b.pct}% OFF</span>` : ''}</div>` + promoNoteHtml(b.note) + promoSlotsBox(b.lim, b.name) +
     `<div class="bc-meta"><span class="bc-until">${esc(until)}</span><button type="button" class="bc-add" onclick="toggleBundle('${b.id}')">${inCart ? icon('check', 15) + 'Added' : '+ Add'}</button></div></div>`;
 }
 /** The Bundles category: Hair bundles, then Nail bundles (a group with none is left out). */
@@ -3613,7 +3618,7 @@ function serviceCard(service, option) {
     title: service.name,
     tag: offText(service) ? offText(service).toUpperCase() + ' right now' : '',
     rows: opts.length ? opts.map(o => [o.label || 'Price', pesoText(o.discounted || o.price), o.discounted ? pesoText(o.price) : '']) : [['Price', 'Ask the salon']],
-    note: meta + (service.inclusion ? '\nIncludes: ' + service.inclusion : '') + (!option && opts.length > 1 ? '\nTell me which one for the exact price.' : ''),
+    note: meta + (service.promoNote ? '\nPromo note: ' + service.promoNote : '') + (service.inclusion ? '\nIncludes: ' + service.inclusion : '') + (!option && opts.length > 1 ? '\nTell me which one for the exact price.' : ''),
     actions: [{ label: 'Book this service', primary: true, run: () => chatBookService(service.name) }]
   });
 }
@@ -3739,7 +3744,7 @@ function activePromotionsReply() {
   if (!list.length) return "There's no discount or promotion running right now — check back soon!";
   return list.map(p => (p.kind === 'bundle'
     ? '**' + p.name + '** — bundle deal: ' + p.appliesTo + ' for ₱' + Number(p.price).toLocaleString('en-US') + (p.save ? ' (save ₱' + Number(p.save).toLocaleString('en-US') + ')' : '') + '. Find it under **Bundles** when you book.'
-    : '**' + p.name + '** — ' + promoOffWord(p) + (p.appliesTo ? ' on ' + p.appliesTo : '') + '.') + (p.where ? ' Only at: ' + p.where + '.' : '')).join('\n');
+    : '**' + p.name + '** — ' + promoOffWord(p) + (p.appliesTo ? ' on ' + p.appliesTo : '') + '.') + (p.where ? ' Only at: ' + p.where + '.' : '') + (p.note ? ' Note: ' + p.note : '')).join('\n');
 }
 
 // ---------- Fallback: distinguishes "this looks business-related but I can't match it" from "I have no idea" ----------
@@ -3909,6 +3914,7 @@ function promosCard() {
   appendCard({ title: 'Promos right now', rows: list.map(p => {
     const row = p.kind === 'bundle' ? [p.appliesTo + ' bundle', '₱' + Number(p.price).toLocaleString('en-US') + (p.save ? ', save ₱' + Number(p.save).toLocaleString('en-US') : '')] : [p.name + (p.appliesTo ? ' (' + p.appliesTo + ')' : ''), promoOffWord(p)];
     if (p.where) row[0] += ' · only at ' + p.where;
+    if (p.note) row[0] += ' · Note: ' + p.note;
     return row;
   }), actions: [{ label: 'Book now', primary: true, run: chatStartBooking }] });
 }

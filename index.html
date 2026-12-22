@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.22-gold-promo-tile">
+  <meta name="zel-build" content="2026.12.22-seasonal-themes">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -548,6 +548,33 @@
     .cat-tile.bundle-tile .bt-chip b{ font-weight:600; color:var(--promo); }
     @keyframes bunTwinkle{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(.62); } }
     @media (prefers-reduced-motion:reduce){ .cat-tile.bundle-tile .bt-t svg{ animation:none; } }
+    /* Seasonal themes (Settings > Seasonal themes): decorations only, drawn by applySeason; the salon's colors stay as they are */
+    .sn-top{ display:block; width:100%; max-width:440px; margin:0 auto; pointer-events:none; }
+    body.season #landing .hero{ padding-top:30px; }
+    body.season .hero h1{ text-wrap:balance; }
+    .sn-sway{ transform-origin:150px 0; animation:snSway 5s ease-in-out infinite; }
+    .sn-glow{ animation:snGlow 2.4s ease-in-out infinite; }
+    .sn-logo{ position:relative; display:inline-block; }
+    .sn-hat{ position:absolute; transform:rotate(-16deg); pointer-events:none; }
+    .hero .sn-hat{ width:58px; left:-25px; top:-31px; }
+    .app-header .sn-hat{ width:32px; left:-13px; top:-17px; }
+    /* on the booking steps: lights and snow on the edges of the card, ornaments on the tiles; none of it can be tapped */
+    body.season .app-header, body.season #bookingApp .card, body.season #manageView .card, body.season .cat-tile{ position:relative; }
+    .sn-lights, .sn-cap, .sn-orn, .sn-bow{ position:absolute; pointer-events:none; }
+    .sn-lights{ left:0; top:-24px; width:100%; height:30px; }
+    .sn-lights .a, .sn-lights .b{ animation:snBlink 2s infinite; } .sn-lights .b{ animation-delay:1s; }
+    .sn-cap{ left:0; top:-7px; width:100%; height:18px; }
+    .cat-tile svg.sn-orn{ width:15px; top:-1px; left:9px; } .cat-tile svg.sn-orn.r{ left:auto; right:9px; }
+    .cat-tile svg.sn-bow{ width:52px; right:-3px; top:-3px; }
+    .sn-gifts{ align-self:end; display:block; width:100%; max-width:150px; margin:0 auto; pointer-events:none; } .sn-gifts.row{ grid-column:1/-1; }
+    .sn-line{ font-size:13.5px; font-weight:500; color:var(--promo); margin:-10px 0 14px; }
+    @keyframes snBlink{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+    .sn-fall{ position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
+    .sn-fall i{ position:absolute; top:-12px; border-radius:50%; background:#fff; opacity:.6; animation:snFall linear infinite; }
+    .sn-preview{ position:fixed; left:0; right:0; bottom:0; z-index:900; background:#17140f; color:#fff; text-align:center; font-size:13px; padding:9px 90px 9px 14px; }
+    @keyframes snSway{ 0%,100%{ transform:rotate(-3deg); } 50%{ transform:rotate(3deg); } }
+    @keyframes snGlow{ 0%,100%{ opacity:1; } 50%{ opacity:.65; } }
+    @keyframes snFall{ from{ transform:translate3d(0,0,0); } to{ transform:translate3d(14px,calc(100vh + 24px),0); } }
     .bundle-intro{ background:#fff6d6; border:1px solid #f1d27a; border-radius:10px; padding:10px 12px; font-size:13px; color:#6b4a00; margin:4px 0 2px; line-height:1.4; }
     .bundle-group{ display:flex; align-items:center; gap:8px; margin:16px 2px 10px; font-family:'Fraunces', Georgia, serif; font-size:15.5px; font-weight:600; color:var(--bink); }
     .bundle-group svg{ color:var(--promo); }
@@ -1409,6 +1436,7 @@ function applyLiveContent() {
   google.script.run.withSuccessHandler(bundles => {
     google.script.run.withSuccessHandler(list => { if (!cart.length) { BUNDLES = Array.isArray(bundles) ? bundles : []; renderCategories(list); loadPromoSlots(); } }).getServices();
   }).getBundlesPublic();
+  if (!SEASON_PREVIEW) google.script.run.withSuccessHandler(applySeason).getSeasonTheme();
   google.script.run.withSuccessHandler(renderHeroBranches).getBranches();
   google.script.run.withSuccessHandler(r => { if (r && r.windowDays > 0) BOOKING_WINDOW_DAYS = r.windowDays; if (r) SALON_POLICY = { hours: Number(r.cutoffHours) || 0, text: String(r.policyText || '') }; }).getBookingRules();
   clearPlannerCache();
@@ -1469,8 +1497,79 @@ document.querySelectorAll('.step-guide').forEach(g => {
 // ones before the client can go past step 1, and the booking system checks everything again when the booking is saved.
 const BOOT_KEY = 'zelBootV1';
 let bootServicesJson = '', SERVICES_FRESH = false;
+// ---------- Seasonal themes (Settings > Seasonal themes): decorations and a greeting; the salon's colors stay as they are ----------
+const SEASONS = {
+  christmas: {
+    line: 'Look your best for the holidays. Book in a few taps, no account needed.', ribbon: 'Christmas promo', snow: true,
+    top: '<svg class="sn-top sn-el" viewBox="0 0 300 104" aria-hidden="true"><g stroke="#feec02" stroke-width="1.3"><path d="M34 0V46M84 0V64M216 0V64M266 0V46"/></g><g fill="#e21414"><circle cx="84" cy="73" r="9"/><circle cx="216" cy="73" r="9"/></g><g fill="none" stroke="#feec02" stroke-width="2"><circle cx="34" cy="55" r="9"/><circle cx="266" cy="55" r="9"/></g><g class="sn-sway"><path d="M150 0V10M136 66l-6 30M141 68l-3 30M164 66l6 30M159 68l3 30" stroke="#feec02" stroke-width="2"/><g class="sn-glow"><path d="M150 8l8.8 22.4 24 1.4-18.6 15.2 6.1 23.2-20.3-13-20.3 13 6.1-23.2-18.6-15.2 24-1.4z" fill="#feec02"/><path d="M150 25l4.6 10.6 11.6 1-8.8 7.6 2.6 11.3-10-6-10 6 2.6-11.3-8.8-7.6 11.6-1z" fill="#e21414"/></g></g></svg>',
+    hat: '<svg class="sn-hat sn-el" viewBox="0 0 42 32" aria-hidden="true"><path d="M6 25Q10 4 26 3Q35 5 37 16L30 12L33 25z" fill="#e21414"/><g fill="#fff" stroke="#d8cfc2" stroke-width=".6"><rect x="3" y="23" width="33" height="7" rx="3.5"/><circle cx="37" cy="17" r="3.8"/></g></svg>',
+    stepLine: 'Treat yourself this Christmas',
+    lights: '<svg class="sn-lights sn-el" aria-hidden="true">' + [0, 288, 576].map(x => '<g transform="translate(' + x + ' 0)"><path d="M0 8Q36 24 72 7T144 14T216 9T288 8" fill="none" stroke="#a89d8c" stroke-width="2"/><g class="a"><circle cx="18" cy="15" r="5" fill="#feec02"/><circle cx="76" cy="7" r="5" fill="#fff"/><circle cx="132" cy="15" r="5" fill="#e21414"/><circle cx="188" cy="16" r="5" fill="#feec02"/><circle cx="244" cy="6" r="5" fill="#fff"/></g><g class="b"><circle cx="46" cy="14" r="5" fill="#e21414"/><circle cx="104" cy="8" r="5" fill="#feec02"/><circle cx="160" cy="17" r="5" fill="#fff"/><circle cx="216" cy="9" r="5" fill="#e21414"/><circle cx="270" cy="6" r="5" fill="#feec02"/></g></g>').join('') + '</svg>',
+    cap: '<svg class="sn-cap sn-el" viewBox="0 0 288 20" preserveAspectRatio="none" aria-hidden="true"><path d="M6 13Q0 3 14 3Q40 0 70 3Q130 0 180 3Q240 0 274 3Q288 3 282 13Q276 19 268 12Q258 7 250 13Q240 21 230 12Q214 6 200 12Q190 18 180 11Q160 6 146 13Q136 21 124 12Q108 6 96 12Q84 19 74 11Q56 6 44 13Q34 20 24 12Q14 8 6 13z" fill="#fff" stroke="#e3ddd3" stroke-width=".7"/></svg>',
+    orn: i => '<svg class="sn-orn sn-el' + (i % 2 ? ' r' : '') + '" viewBox="0 0 16 30" aria-hidden="true"><path d="M8 0V13" stroke="#b8860b" stroke-width="1.2"/><rect x="6" y="12" width="4" height="3" fill="#b8860b"/><circle cx="8" cy="21" r="6" fill="' + (i % 3 ? '#feec02' : '#e21414') + '" stroke="#b8860b" stroke-width=".7"/></svg>',
+    bow: '<svg class="sn-bow" viewBox="0 0 60 60" aria-hidden="true"><path d="M15 3H27L57 33V45z" fill="#e21414"/><g transform="translate(36 24) rotate(8)" fill="#e21414" stroke="#a30d0d" stroke-width="1" stroke-linejoin="round"><path d="M-1 2L-11 19L-5 17L-3 22L3 4zM1 2L9 20L11 15L17 16L4 1z"/><path d="M0 0C-6-13-20-13-19-3C-19 6-8 6 0 0zM0 0C6-13 20-13 19-3C19 6 8 6 0 0z"/><rect x="-4" y="-5" width="8" height="9" rx="3"/></g></svg>',
+    gifts: '<svg class="sn-gifts sn-el" viewBox="58 0 142 62" aria-hidden="true"><rect x="62" y="28" width="40" height="32" fill="#e21414"/><path d="M82 28V60M62 40H102" stroke="#feec02" stroke-width="4"/><path d="M82 28L71 18V28zM82 28L93 18V28z" fill="#feec02"/><rect x="108" y="16" width="46" height="44" fill="#feec02"/><path d="M131 16V60M108 34H154" stroke="#e21414" stroke-width="4"/><path d="M131 16L119 5V16zM131 16L143 5V16z" fill="#e21414"/><rect x="160" y="34" width="36" height="26" fill="#5e4433"/><path d="M178 34V60M160 45H196" stroke="#feec02" stroke-width="3.5"/><path d="M178 34L169 26V34zM178 34L187 26V34z" fill="#feec02"/></svg>'
+  }
+};
+/** Ornaments on the category tiles and gifts in the empty place after the last one. Called again when the tiles are redrawn. */
+function decorateTiles() {
+  const box = document.getElementById('catTiles');
+  if (!SEASON || !box) return;
+  box.querySelectorAll('.sn-orn, .sn-gifts').forEach(e => e.remove());
+  const tiles = box.querySelectorAll('.cat-tile:not(.bundle-tile)');
+  tiles.forEach((t, i) => t.insertAdjacentHTML('beforeend', SEASON.orn(i)));
+  box.insertAdjacentHTML('beforeend', SEASON.gifts);
+  const cols = getComputedStyle(box).gridTemplateColumns.split(' ').length;
+  if (cols > 1 && tiles.length % cols === 0) box.lastElementChild.classList.add('row');   // no empty place: a row of its own
+}
+let SEASON = null, seasonShown = '';
+const SEASON_PREVIEW = (/[?&]theme=([a-z]+)/.exec(location.search) || [])[1] || '';
+/** t = { id, greeting, until } or null (the normal look). */
+function applySeason(t) {
+  const d = new Date(), today = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  const s = t && SEASONS[t.id] && (SEASON_PREVIEW || !t.until || today <= t.until) ? SEASONS[t.id] : null;   // a copy kept on this phone may be from last season
+  const key = s ? t.id + '|' + t.greeting : '';
+  if (key === seasonShown) return;
+  seasonShown = key; SEASON = s;
+  document.querySelectorAll('.sn-el').forEach(e => e.remove());
+  document.body.classList.toggle('season', !!s);
+  const h1 = document.querySelector('.hero h1'), p = document.querySelector('.hero > p');
+  if (!applySeason.was) applySeason.was = [h1.textContent, p.textContent];
+  h1.textContent = s ? t.greeting : applySeason.was[0];
+  p.textContent = s ? s.line : applySeason.was[1];
+  if (s) {
+    document.getElementById('landing').insertAdjacentHTML('afterbegin', s.top);
+    document.querySelectorAll('.hero-logo, .brand-logo').forEach(img => {
+      if (!img.parentNode.classList.contains('sn-logo')) { const w = document.createElement('span'); w.className = 'sn-logo'; img.parentNode.insertBefore(w, img); w.appendChild(img); }
+      img.parentNode.insertAdjacentHTML('beforeend', s.hat);
+    });
+    document.querySelectorAll('.app-header').forEach(e => e.insertAdjacentHTML('afterbegin', s.cap));
+    document.querySelectorAll('#bookingApp .card, #manageView .card').forEach(e => e.insertAdjacentHTML('afterbegin', s.lights + s.cap));
+    const line = document.createElement('div'); line.className = 'sn-line sn-el'; line.textContent = s.stepLine;
+    document.querySelector('#step1 .step-head').insertAdjacentElement('afterend', line);
+    decorateTiles();
+    if (s.snow) {
+      const box = document.createElement('div'); box.className = 'sn-fall sn-el'; box.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 18; i++) {
+        const f = document.createElement('i'), z = 4 + i % 3 * 1.5, sec = 11 + i * 7 % 9;
+        f.style.cssText = 'left:' + (i * 37 % 100) + '%;width:' + z + 'px;height:' + z + 'px;animation-duration:' + sec + 's;animation-delay:-' + (i * 5 % sec) + 's';
+        box.appendChild(f);
+      }
+      document.querySelector('.bg-photo').insertAdjacentElement('afterend', box);
+    }
+  }
+  refreshDealTile();
+}
+/** The Owner's Preview link (?theme=christmas): the saved theme, also while it is switched off. */
+if (SEASON_PREVIEW && SEASONS[SEASON_PREVIEW]) google.script.run.withSuccessHandler(t => {
+  applySeason(t);
+  const b = document.createElement('div'); b.className = 'sn-preview'; b.textContent = 'Preview of this theme. Only people with this link see it like this.';
+  document.body.appendChild(b);
+}).getSeasonTheme(SEASON_PREVIEW);
+
 function applyBoot(b, fromCache) {
   if (!b) return;
+  if (!SEASON_PREVIEW) applySeason(b.theme || null);
   if (Array.isArray(b.branches)) renderHeroBranches(b.branches);
   if (Array.isArray(b.social)) renderFooters(b.social);
   RESFEE = b.resFee || { on: false };
@@ -1627,6 +1726,7 @@ function renderCategories(services) {
     tiles.appendChild(t);
   });
   el.appendChild(tiles);
+  decorateTiles();
   setTimeout(renderConsultCard, 0);
   if (deals) {
     const bDiv = document.createElement('div');
@@ -1817,8 +1917,9 @@ function dealTileHtml() {
   }).concat(BUNDLES.map(b => ({ d: b, name: b.group === 'nails' ? 'Nail bundle' : 'Hair bundle', price: '₱' + b.price.toLocaleString('en-US') })));
   const open = all.filter(x => !dealFull(x.d)), show = open.slice(0, 2), more = open.length - show.length;
   const chips = show.map(x => `<span class="bt-chip"><i>${esc(x.name)}</i><b>${esc(x.price)}</b></span>`).join('') + (more > 0 ? `<span class="bt-chip">+ ${more} more</span>` : '');
-  const star = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>';
-  return `<span class="bt-rib">${all.some(x => x.d.lim || x.d.end) ? 'Limited promo' : 'Promo'}</span><span class="bt-in"><span class="bt-t">${star}<span>Promos &amp; Bundles</span>${star}</span>` +
+  const star = SEASON ? '<svg width="19" height="19" viewBox="0 0 24 24" style="color:var(--promo)" fill="currentColor" aria-hidden="true"><path d="M12 1.5l3 7 7.5.6-5.7 5 1.8 7.4L12 17.6l-6.6 3.9 1.8-7.4-5.7-5L9 8.5z"/></svg>'
+    : '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>';
+  return `${SEASON ? SEASON.bow : ''}<span class="bt-rib">${SEASON ? esc(SEASON.ribbon) : all.some(x => x.d.lim || x.d.end) ? 'Limited promo' : 'Promo'}</span><span class="bt-in"><span class="bt-t">${star}<span>Promos &amp; Bundles</span>${star}</span>` +
     `<span class="bt-chips">${chips || '<span class="bt-chip">Promo slots are full</span>'}</span></span>`;
 }
 /** The slot counts arrive after the tile is drawn, so it is drawn again when they change what it says. */

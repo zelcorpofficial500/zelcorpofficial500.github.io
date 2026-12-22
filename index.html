@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.22-chat-promo-cards">
+  <meta name="zel-build" content="2026.12.22-chat-real-prices">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -4236,7 +4236,7 @@ function pricesOverview() {
   const byCat = {};
   (allServices || []).forEach(s => (s.options || []).forEach(o => {
     const n = parseFloat(String(o.discounted || o.price || '').replace(/[^\d.]/g, ''));
-    if (!isNaN(n) && (byCat[s.category] === undefined || n < byCat[s.category])) byCat[s.category] = n;
+    if (n > 0 && (byCat[s.category] === undefined || n < byCat[s.category])) byCat[s.category] = n;
   }));
   const cats = Object.keys(byCat);
   if (!cats.length) { appendMessage('bot', 'Tap "Book an Appointment" to see all our services and prices.', [{ label: 'See all services', primary: true, run: chatStartBooking }]); return; }

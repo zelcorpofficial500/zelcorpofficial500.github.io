@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.22-seasonal-themes">
+  <meta name="zel-build" content="2026.12.22-all-seasons">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -572,6 +572,14 @@
     .sn-fall{ position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
     .sn-fall i{ position:absolute; top:-12px; border-radius:50%; background:#fff; opacity:.6; animation:snFall linear infinite; }
     .sn-preview{ position:fixed; left:0; right:0; bottom:0; z-index:900; background:#17140f; color:#fff; text-align:center; font-size:13px; padding:9px 90px 9px 14px; }
+    /* the other seasons: small shapes instead of snow, and a bow tie under the logo on Father's Day */
+    .sn-fall.bits i{ top:-26px; border-radius:0; background:none; opacity:.75; }
+    .sn-fall.bits svg{ display:block; width:100%; height:100%; animation:snTurn 6s ease-in-out infinite alternate; }
+    .sn-fall.flat svg{ animation:none; }
+    .sn-fall.up i{ animation-direction:reverse; }
+    .hero .sn-hat.tie{ transform:none; width:50px; left:calc(50% - 25px); top:auto; bottom:14px; }
+    .app-header .sn-hat.tie{ transform:none; width:26px; left:calc(50% - 13px); top:auto; bottom:-8px; }
+    @keyframes snTurn{ from{ transform:rotate(-40deg); } to{ transform:rotate(70deg); } }
     @keyframes snSway{ 0%,100%{ transform:rotate(-3deg); } 50%{ transform:rotate(3deg); } }
     @keyframes snGlow{ 0%,100%{ opacity:1; } 50%{ opacity:.65; } }
     @keyframes snFall{ from{ transform:translate3d(0,0,0); } to{ transform:translate3d(14px,calc(100vh + 24px),0); } }
@@ -1511,6 +1519,88 @@ const SEASONS = {
     gifts: '<svg class="sn-gifts sn-el" viewBox="58 0 142 62" aria-hidden="true"><rect x="62" y="28" width="40" height="32" fill="#e21414"/><path d="M82 28V60M62 40H102" stroke="#feec02" stroke-width="4"/><path d="M82 28L71 18V28zM82 28L93 18V28z" fill="#feec02"/><rect x="108" y="16" width="46" height="44" fill="#feec02"/><path d="M131 16V60M108 34H154" stroke="#e21414" stroke-width="4"/><path d="M131 16L119 5V16zM131 16L143 5V16z" fill="#e21414"/><rect x="160" y="34" width="36" height="26" fill="#5e4433"/><path d="M178 34V60M160 45H196" stroke="#feec02" stroke-width="3.5"/><path d="M178 34L169 26V34zM178 34L187 26V34z" fill="#feec02"/></svg>'
   }
 };
+// The other seasons are drawn from a few small shapes, each around 0,0. R, Y, C, G = the salon's red, yellow, white and gold.
+(function () {
+  const R = '#e21414', Y = '#feec02', C = '#fffdf7', G = '#b8860b', K = '#17140f', E = '#5e4433', PINK = '#f3b9b3';
+  const at = (x, y, s, inner, rot) => `<g transform="translate(${x} ${y}) rotate(${rot || 0}) scale(${s})">${inner}</g>`;
+  const line = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w || 1.3}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const flip = inner => `<g transform="translate(300 0) scale(-1 1)">${inner}</g>`;
+  const spin = (n, step, inner) => Array.from({ length: n }, (x, i) => `<g transform="rotate(${i * step})">${inner(i)}</g>`).join('');
+  const star = c => `<path d="M0 -10L2.9 -3.2L10 -2.6L4.6 2.1L6.2 9.2L0 5.5L-6.2 9.2L-4.6 2.1L-10 -2.6L-2.9 -3.2z" fill="${c}"/>`;
+  const heart = c => `<path d="M0 9C-14 -1 -9 -11 -3.5 -9.5Q-1 -9 0 -6Q1 -9 3.5 -9.5C9 -11 14 -1 0 9z" fill="${c}"/>`;
+  const petal = c => `<path d="M0 -9Q9 0 0 9Q-9 0 0 -9z" fill="${c}"/>`;
+  const flower = (c, mid) => spin(5, 72, () => `<ellipse cy="-6.2" rx="4.4" ry="5.8" fill="${c}"/>`) + `<circle r="3.2" fill="${mid || (c === R ? Y : R)}"/>`;
+  const burst = (c, c2, n) => spin(n, 360 / n, i => line(`M8 0H${i % 2 ? 20 : 27}`, i % 2 ? c2 : c, 2) + `<circle cx="${i % 2 ? 25 : 32}" r="1.7" fill="${i % 2 ? c2 : c}"/>`);
+  const lantern = `<path d="M-6 -17H6M-6 17H6" stroke="${Y}" stroke-width="4"/><ellipse rx="19" ry="15" fill="${R}"/><path d="M0 -15V15M-9 -13Q-15 0 -9 13M9 -13Q15 0 9 13" fill="none" stroke="${Y}" stroke-width="1.2"/><path d="M0 19V25M-3 25L-4 35M0 25V37M3 25L4 35" stroke="${Y}" stroke-width="1.5"/>`;
+  const tie = (c, mid) => `<path d="M0 0L-19 -10Q-23 0 -19 10zM0 0L19 -10Q23 0 19 10z" fill="${c}"/><rect x="-4.5" y="-5.5" width="9" height="11" rx="2.5" fill="${mid || (c === R ? Y : R)}"/>`;
+  const stache = c => `<path d="M0 -2C-4 -8 -11 -6 -14 -1C-16 2 -19 2 -21 -1C-20 7 -7 9 0 3C7 9 20 7 21 -1C19 2 16 2 14 -1C11 -6 4 -8 0 -2z" fill="${c}"/>`;
+  const bat = c => `<path d="M0 -3L-2.5 -7L-4 -3Q-12 -9 -21 -5Q-16 -2 -16 4Q-11 0 -8 5Q-4 2 0 8Q4 2 8 5Q11 0 16 4Q16 -2 21 -5Q12 -9 4 -3L2.5 -7z" fill="${c}"/>`;
+  const pumpkin = stem => `<path d="M-1 -15Q-1 -21 5 -23" fill="none" stroke="${stem}" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="-11" rx="13" ry="16" fill="${Y}"/><ellipse cx="11" rx="13" ry="16" fill="${Y}"/><ellipse rx="12" ry="17" fill="${Y}"/><path d="M-6 -15Q-12 0 -6 15M6 -15Q12 0 6 15" fill="none" stroke="#c9b800" stroke-width="1"/><path d="M-12 -3L-7 -9L-3 -3zM12 -3L7 -9L3 -3zM-13 4Q0 9 13 4Q8 14 0 14Q-8 14 -13 4z" fill="${K}" stroke="none"/>`;
+  const sun = c => `<circle r="5.5" fill="${c}"/>` + spin(8, 45, () => line('M0 -7.5V-10.5', c, 2));
+  const waves = (x, y, n, c) => line(`M${x} ${y}` + 'q8.25 -7 16.5 0t16.5 0'.repeat(n), c, 2.6);
+  const halfSun = `<path d="M-32 0A32 32 0 0 1 32 0z" fill="${Y}"/>` + Array.from({ length: 13 }, (x, i) => `<path d="M-42 0H-${i % 2 ? 52 : 58}" stroke="${Y}" stroke-width="3" stroke-linecap="round" transform="rotate(${i * 15})"/>`).join('');
+  const palm = `<g fill="none" stroke="${C}" stroke-width="2" stroke-linecap="round"><path d="M0 0Q22 4 44 30"/>${[[8, 1.5], [15, 4], [22, 8], [29, 13], [36, 20]].map(p => `<path d="M${p[0]} ${p[1]}q12 -3 19 5M${p[0]} ${p[1]}q-4 11 1 20"/>`).join('')}</g>`;
+  const web = `<g fill="none" stroke="${C}" stroke-width="1" opacity=".8"><path d="M0 0H62M0 0L54 24M0 0L34 42M0 0V56M18 0Q16 6 16 7Q11 9 10.5 13Q5 14 0 16M36 0Q31 8 32 14Q22 17 20 25Q9 26 0 33M54 0Q46 11 47 21Q32 26 30 37Q14 38 0 49"/></g>`;
+  const party = `<path d="M0 -14L14 15Q0 20 -14 15z" fill="${R}"/><path d="M-4.5 -4.5L8 2.5M-9 5L11 13" stroke="${Y}" stroke-width="3"/><circle cy="-15" r="4.5" fill="${Y}"/>`;
+  const gold = (w, inner) => `<g stroke="${G}" stroke-width="${w}">${inner}</g>`;
+  const box = (cls, vb, inner) => `<svg class="${cls}" viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
+  const bit = inner => box('', '-12 -12 24 24', inner);
+
+  /** o: line, stepLine, ribbon, top, hat, hatBox, mini(color) = the small shape on the string and the tiles, scene = after the last tile, icon, bits, size, way */
+  const add = (id, o) => { SEASONS[id] = {
+    line: o.line, stepLine: o.stepLine, ribbon: o.ribbon, bits: o.bits.map(bit), size: o.size, way: o.way || '', cap: '', bow: SEASONS.christmas.bow,
+    top: box('sn-top sn-el', '0 0 300 104', o.top),
+    hat: box('sn-hat sn-el' + (o.hatClass || ''), o.hatBox || '0 0 42 40', o.hat),
+    lights: '<svg class="sn-lights sn-el" aria-hidden="true">' + [0, 288, 576].map(x => `<g transform="translate(${x} 0)">` + line('M0 8Q36 24 72 7T144 14T216 9T288 8', '#a89d8c', 2) +
+      ['a', 'b'].map((cls, k) => `<g class="${cls}">` + [[[18, 15], [76, 7], [132, 15], [188, 16], [244, 7]], [[46, 14], [104, 8], [160, 17], [216, 9], [270, 7]]][k].map((p, i) => at(p[0], p[1], .62, o.mini([Y, C, R][(i + k * 2) % 3]))).join('') + '</g>').join('') + '</g>').join('') + '</svg>',
+    orn: i => box('sn-orn sn-el' + (i % 2 ? ' r' : ''), '0 0 16 30', `<path d="M8 0V14" stroke="${G}" stroke-width="1.2"/>` + at(8, 21, .72, gold(1, o.mini(i % 3 ? Y : R)))),
+    gifts: box('sn-gifts sn-el', '0 0 142 62', o.scene),
+    icon: `<svg width="19" height="19" viewBox="-12 -12 24 24" aria-hidden="true">${o.icon}</svg>`
+  }; };
+
+  add('newyear', { line: 'Start the year with fresh hair and nails. Book in a few taps.', stepLine: 'Start the year with a fresh look', ribbon: 'New Year promo',
+    top: `<g class="sn-glow">${at(150, 48, 1.25, burst(Y, R, 16))}</g><g class="sn-glow">${at(52, 44, .8, burst(R, C, 12))}${at(248, 44, .8, burst(R, C, 12))}</g>${at(100, 20, .5, star(Y))}${at(200, 20, .5, star(Y))}${at(98, 82, .4, star(C))}${at(202, 82, .4, star(C))}`,
+    hat: at(21, 21, 1, party), mini: star, scene: at(30, 38, 1.05, gold(.8, party), -10) + at(71, 32, .85, burst(R, G, 12)) + at(112, 38, 1.05, gold(.8, party), 10),
+    icon: star(R), bits: [Y, R, C].map(c => `<rect x="-4" y="-8" width="8" height="16" rx="1" fill="${c}"/>`), size: 11 });
+
+  add('lunar', { line: 'Welcome good fortune with a fresh new look.', stepLine: 'Welcome good fortune with a fresh look', ribbon: 'Lunar New Year promo',
+    top: line('M66 0V14M234 0V14', Y) + at(66, 32, .85, lantern) + at(234, 32, .85, lantern) + `<g class="sn-sway">${line('M150 0V22', Y)}${at(150, 46, 1.25, lantern)}</g>` +
+      [0, 1].map(k => { const b = line('M0 30Q18 32 30 54M12 33Q16 44 10 56', '#a98a72', 2.4) + [[4, 28], [30, 56], [9, 60]].map(p => at(p[0], p[1], .72, flower(C))).join(''); return k ? flip(b) : b; }).join(''),
+    hat: at(16, 24, 1.15, flower(R)) + at(31, 14, .8, flower(C)), mini: c => c === R ? at(0, -2, .5, lantern) : flower(c),
+    scene: line('M30 0V8M71 0V6M112 0V8', G) + at(30, 22, .8, gold(1, lantern)) + at(71, 24, 1, gold(1, lantern)) + at(112, 22, .8, gold(1, lantern)),
+    icon: flower(R, G), bits: [petal(C), petal(PINK)], size: 11 });
+
+  add('valentines', { line: 'Hair and nails, ready for the sweetest day of the year.', stepLine: 'Get ready for your date', ribbon: 'Valentine\u2019s promo',
+    top: line('M36 0V38M88 0V60M212 0V60M264 0V38', Y) + at(36, 48, 1, heart(C)) + at(264, 48, 1, heart(C)) + at(88, 71, 1.25, heart(R)) + at(212, 71, 1.25, heart(R)) +
+      `<g class="sn-sway">${line('M150 0V28', Y)}<g class="sn-glow">${at(150, 54, 3.3, heart(Y))}${at(150, 53.5, 2.7, heart(R))}</g></g>`,
+    hat: line('M3 34L39 8M33 7L39 8L37 14M3 34V28M3 34H9', Y, 2.2) + at(21, 21, 1.45, heart(R)), mini: heart,
+    scene: at(32, 38, 1.5, heart(PINK), -12) + at(110, 38, 1.5, heart(PINK), 12) + at(71, 33, 2.4, heart(R)),
+    icon: heart(R), bits: [heart(R), heart(PINK), heart(C)], size: 13 });
+
+  add('summer', { line: 'Beach days are here. Get your hair and nails ready.', stepLine: 'Get your summer look ready', ribbon: 'Summer promo',
+    top: `<g class="sn-glow">${at(150, 78, 1, halfSun)}</g>` + at(0, 6, 1.15, palm) + flip(at(0, 6, 1.15, palm)) + waves(84, 84, 4, C) + waves(100, 94, 3, R),
+    hatBox: '0 0 46 32', hat: `<path d="M12 21Q12 4 23 4Q34 4 34 21z" fill="#f3e2b0" stroke="#b99a55"/><path d="M12 15H34V21H12z" fill="${R}"/><ellipse cx="23" cy="23" rx="22" ry="5.5" fill="#f3e2b0" stroke="#b99a55"/>`, mini: sun,
+    scene: at(71, 46, .75, gold(1, halfSun)) + waves(21.5, 50, 3, E) + waves(38, 58, 2, R),
+    icon: sun(G), bits: [`<circle r="8" fill="none" stroke="${C}" stroke-width="2"/>`], size: 13, way: ' up' });
+
+  add('mothers', { line: 'Book for her, or come together and be pampered side by side.', stepLine: 'A little care for Mom', ribbon: 'Mother\u2019s Day promo',
+    top: line('M0 14Q75 78 150 46Q225 78 300 14', Y, 1.6) + [[14, 25, 1, R], [40, 43, 1.25, C], [70, 55, 1.45, R], [101, 57, 1.15, C]].map(f => at(f[0], f[1], f[2], flower(f[3])) + at(300 - f[0], f[1], f[2], flower(f[3]))).join('') +
+      `<path d="M147 50L134 88L142 84L147 91L151 52zM153 50L166 88L158 84L153 91L149 52z" fill="#b30f0f"/><path d="M150 47C136 24 116 28 120 46C122 60 138 58 150 47C164 24 184 28 180 46C178 60 162 58 150 47z" fill="${R}"/><circle cx="150" cy="47" r="6.5" fill="${Y}"/>`,
+    hat: `<path d="M8 32Q14 22 22 24Q18 34 8 32z" fill="${Y}"/>` + at(24, 19, 1.55, flower(R)), mini: c => flower(c),
+    scene: line('M71 60V34M71 60Q50 56 36 38M71 60Q92 56 106 38', E, 2) + at(34, 30, 1.5, flower(PINK, R)) + at(108, 30, 1.5, flower(PINK, R)) + at(71, 24, 1.8, flower(R)),
+    icon: flower(R, G), bits: [petal(PINK), petal(C), petal(R)], size: 11 });
+
+  add('fathers', { line: 'He deserves some care too. Book his visit in a few taps.', stepLine: 'A little care for Dad', ribbon: 'Father\u2019s Day promo',
+    top: line('M0 10Q150 40 300 10', Y, 1.6) + line('M36 16V40M82 22V66M218 22V66M264 16V40', Y) + at(36, 46, 1, stache(C)) + at(264, 46, 1, stache(C)) + at(82, 74, .9, tie(Y)) + at(218, 74, .9, tie(Y)) + `<g class="sn-sway">${line('M150 25V50', Y)}${at(150, 58, 1.8, tie(R))}</g>`,
+    hatBox: '0 0 48 24', hatClass: ' tie', hat: at(24, 12, 1, tie(R)), mini: c => at(0, 0, .5, tie(c)),
+    scene: at(71, 20, 1.5, tie(R, G)) + at(71, 46, 1.4, stache(E)), icon: at(0, 0, .52, tie(R, G)), bits: [star(Y), star(C)], size: 8 });
+
+  add('halloween', { line: 'Get your look ready for the spookiest night of the year.', stepLine: 'Get your spooky look ready', ribbon: 'Halloween promo',
+    top: web + flip(web) + line('M92 0V36M208 0V36', Y) + at(92, 42, 1.05, bat(R)) + at(208, 42, 1.05, bat(R)) + at(58, 78, .7, bat(C), -12) + at(242, 78, .7, bat(C), 12) + `<g class="sn-sway">${line('M150 0V24', Y)}<g class="sn-glow">${at(150, 56, 1.35, pumpkin(C))}</g></g>`,
+    hatBox: '0 0 46 38', hat: `<path d="M11 30Q18 18 20 6L30 2L27 8Q29 20 35 30z" fill="${R}"/><ellipse cx="23" cy="31" rx="22" ry="4.5" fill="${R}"/><path d="M12 27Q23 31 34 27" stroke="${Y}" stroke-width="3.5" fill="none"/>`,
+    mini: c => c === Y ? at(0, 1, .4, pumpkin(E)) : at(0, 0, .5, bat(c)), scene: at(71, 38, 1.15, gold(.8, pumpkin(E))) + at(25, 24, .95, bat(E), -10) + at(117, 24, .95, bat(E), 10),
+    icon: at(0, 0, .52, bat(K)), bits: [at(0, 0, .5, bat(C)), at(0, 0, .5, bat(R))], size: 20, way: ' flat' });
+})();
 /** Ornaments on the category tiles and gifts in the empty place after the last one. Called again when the tiles are redrawn. */
 function decorateTiles() {
   const box = document.getElementById('catTiles');
@@ -1548,10 +1638,11 @@ function applySeason(t) {
     const line = document.createElement('div'); line.className = 'sn-line sn-el'; line.textContent = s.stepLine;
     document.querySelector('#step1 .step-head').insertAdjacentElement('afterend', line);
     decorateTiles();
-    if (s.snow) {
-      const box = document.createElement('div'); box.className = 'sn-fall sn-el'; box.setAttribute('aria-hidden', 'true');
-      for (let i = 0; i < 18; i++) {
-        const f = document.createElement('i'), z = 4 + i % 3 * 1.5, sec = 11 + i * 7 % 9;
+    if (s.snow || s.bits) {
+      const box = document.createElement('div'); box.className = 'sn-fall sn-el' + (s.bits ? ' bits' + s.way : ''); box.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < (s.size > 15 ? 11 : 18); i++) {
+        const f = document.createElement('i'), z = (s.size || 4) + i % 3 * 1.5, sec = 11 + i * 7 % 9;
+        if (s.bits) f.innerHTML = s.bits[i % s.bits.length];
         f.style.cssText = 'left:' + (i * 37 % 100) + '%;width:' + z + 'px;height:' + z + 'px;animation-duration:' + sec + 's;animation-delay:-' + (i * 5 % sec) + 's';
         box.appendChild(f);
       }
@@ -1917,7 +2008,7 @@ function dealTileHtml() {
   }).concat(BUNDLES.map(b => ({ d: b, name: b.group === 'nails' ? 'Nail bundle' : 'Hair bundle', price: '₱' + b.price.toLocaleString('en-US') })));
   const open = all.filter(x => !dealFull(x.d)), show = open.slice(0, 2), more = open.length - show.length;
   const chips = show.map(x => `<span class="bt-chip"><i>${esc(x.name)}</i><b>${esc(x.price)}</b></span>`).join('') + (more > 0 ? `<span class="bt-chip">+ ${more} more</span>` : '');
-  const star = SEASON ? '<svg width="19" height="19" viewBox="0 0 24 24" style="color:var(--promo)" fill="currentColor" aria-hidden="true"><path d="M12 1.5l3 7 7.5.6-5.7 5 1.8 7.4L12 17.6l-6.6 3.9 1.8-7.4-5.7-5L9 8.5z"/></svg>'
+  const star = SEASON ? SEASON.icon || '<svg width="19" height="19" viewBox="0 0 24 24" style="color:var(--promo)" fill="currentColor" aria-hidden="true"><path d="M12 1.5l3 7 7.5.6-5.7 5 1.8 7.4L12 17.6l-6.6 3.9 1.8-7.4-5.7-5L9 8.5z"/></svg>'
     : '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>';
   return `${SEASON ? SEASON.bow : ''}<span class="bt-rib">${SEASON ? esc(SEASON.ribbon) : all.some(x => x.d.lim || x.d.end) ? 'Limited promo' : 'Promo'}</span><span class="bt-in"><span class="bt-t">${star}<span>Promos &amp; Bundles</span>${star}</span>` +
     `<span class="bt-chips">${chips || '<span class="bt-chip">Promo slots are full</span>'}</span></span>`;

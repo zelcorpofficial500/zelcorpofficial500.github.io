@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.22-all-seasons">
+  <meta name="zel-build" content="2026.12.22-chat-promo-cards">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -439,7 +439,17 @@
     .chat-card .cc-tag{ display:inline-block; font-size:11px; font-weight:600; background:var(--accent); color:#fff; border-radius:6px; padding:1px 7px; margin-bottom:6px; }
     .chat-card .cc-row{ display:flex; justify-content:space-between; gap:14px; padding:4px 0; border-bottom:1px dashed #ece7dc; }
     .chat-card .cc-row:last-of-type{ border-bottom:none; }
-    .chat-card .cc-row b{ white-space:nowrap; }
+    .chat-card .cc-row span{ min-width:0; overflow-wrap:anywhere; }
+    .chat-card .cc-row b{ flex:none; max-width:58%; text-align:right; }
+    /* a promo or bundle in the chat: its own gold box, one line per branch */
+    .chat-card.has-box{ width:92%; }
+    .cc-box{ background:#fff7e0; border:1px solid #ecd9a0; border-radius:10px; padding:10px 11px; margin-bottom:9px; overflow-wrap:anywhere; }
+    .cc-box .cb-name{ font-weight:600; }
+    .cc-box .cb-price{ color:#c41212; font-weight:600; font-size:16px; margin:1px 0 4px; }
+    .cc-box .cb-line{ display:flex; justify-content:space-between; gap:10px; font-size:12.5px; padding:2px 0; }
+    .cc-box .cb-line b{ flex:none; font-weight:500; color:#17713a; } .cc-box .cb-line.full b{ color:#8a5a00; }
+    .cc-box .cb-note{ font-size:12.5px; color:#6b655b; margin-top:4px; white-space:pre-line; }
+    .chat-card .cc-sub{ font-size:12.5px; font-weight:600; color:#6b655b; }
     .chat-card .cc-old{ text-decoration:line-through; color:#9a948a; font-weight:400; margin-right:5px; font-size:12px; }
     .chat-card .cc-note{ color:#6b655b; font-size:12.5px; margin-top:6px; white-space:pre-line; }
     .chat-card .cc-pills{ display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
@@ -466,8 +476,8 @@
     .chat-typing{ align-self:flex-start; background:#fff; border:1px solid var(--line); border-radius:11px; border-bottom-left-radius:3px; padding:10px 14px; display:flex; gap:4px; }
     .chat-typing i{ width:6px; height:6px; border-radius:50%; background:#a39d93; animation:chatBlink 1s infinite; }
     .chat-typing i:nth-child(2){ animation-delay:.15s; } .chat-typing i:nth-child(3){ animation-delay:.3s; }
-    .chat-chips{ display:flex; gap:6px; overflow-x:auto; padding:8px 10px; border-top:1px solid var(--line); background:#fff; flex-shrink:0; scrollbar-width:thin; }
-    .chat-chip{ white-space:nowrap; width:auto; margin:0; font-family:inherit; font-size:12.5px; font-weight:500; padding:6px 12px; border-radius:999px; background:#f6f1e6; border:1px solid #e8dfcc; color:var(--ink); cursor:pointer; }
+    .chat-chips{ display:flex; flex-wrap:wrap; gap:6px; padding:8px 10px; border-top:1px solid var(--line); background:#fff; flex-shrink:0; scrollbar-width:thin; }
+    .chat-chip{ white-space:nowrap; width:auto; margin:0; font-family:inherit; font-size:12.5px; font-weight:500; padding:6px 10px; border-radius:999px; background:#f6f1e6; border:1px solid #e8dfcc; color:var(--ink); cursor:pointer; }
     .chat-chip:hover{ background:#ffe9a8; }
     .msg{ animation:chatIn .22s ease; }
     .msg-ai{ font-size:10.5px; color:#9a948a; margin-top:6px; }
@@ -1150,11 +1160,11 @@
   <div class="chat-chips" id="chatChips">
     <button type="button" class="chat-chip" onclick="chatChip('How much are your services?')">Prices</button>
     <button type="button" class="chat-chip" onclick="chatChip('Where are your branches?')">Branches</button>
-    <button type="button" class="chat-chip" onclick="chatChip('Are you open today?')">Open today?</button>
-    <button type="button" class="chat-chip" onclick="chatChip('Who is working today?')">Who's working today?</button>
-    <button type="button" class="chat-chip" onclick="chatChip('Staff schedule this week')">Staff schedule</button>
-    <button type="button" class="chat-chip" onclick="chatChip('What are the open times today?')">Open times</button>
     <button type="button" class="chat-chip" onclick="chatChip('Any promos?')">Promos</button>
+    <button type="button" class="chat-chip" onclick="chatChip('What are the open times today?')">Open times</button>
+    <button type="button" class="chat-chip" onclick="chatChip('Are you open today?')">Open today?</button>
+    <button type="button" class="chat-chip" onclick="chatChip('Who is working today?')">Who's working?</button>
+    <button type="button" class="chat-chip" onclick="chatChip('Staff schedule this week')">Schedule</button>
   </div>
   <div class="chat-ai-note" id="chatAiNote">Please don&rsquo;t share personal details in this chat.</div>
   <div class="chat-input-row">
@@ -3737,6 +3747,18 @@ function appendCard(card) {
   const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; el.appendChild(d); return d; };
   if (card.title) add('cc-title', card.title);
   if (card.tag) { const t = document.createElement('span'); t.className = 'cc-tag'; t.textContent = card.tag; el.appendChild(t); }
+  const boxes = card.boxes || [];
+  boxes.forEach(b => {
+    el.classList.add('has-box');
+    const bx = add('cc-box', ''), put = (cls, text) => { if (!text) return; const d = document.createElement('div'); d.className = cls; d.textContent = text; bx.appendChild(d); };
+    put('cb-name', b.name); put('cb-svc', b.service); put('cb-price', b.price);
+    (b.lines || []).forEach(x => {
+      const d = document.createElement('div'); d.className = 'cb-line' + (/fully booked/i.test(x[1]) ? ' full' : '');
+      const l = document.createElement('span'), v = document.createElement('b'); l.textContent = x[0]; v.textContent = x[1]; d.appendChild(l); d.appendChild(v); bx.appendChild(d);
+    });
+    put('cb-note', b.note);
+  });
+  if (card.sub) add('cc-sub', card.sub);
   (card.rows || []).forEach(r => {
     const row = document.createElement('div'); row.className = 'cc-row';
     const l = document.createElement('span'); l.textContent = r[0];
@@ -3752,7 +3774,7 @@ function appendCard(card) {
   }
   if (card.note) add('cc-note', card.note);
   if (card.actions && card.actions.length) el.appendChild(chatActions(card.actions));
-  rememberTurn('bot', [card.title].concat((card.rows || []).map(r => r[0] + ' ' + r[1]), card.pills || [], [card.note]).filter(Boolean).join('; '));
+  rememberTurn('bot', [card.title].concat(boxes.map(b => [b.name, b.service, b.price].concat((b.lines || []).map(x => x.join(' ').trim()), [b.note]).filter(Boolean).join(', ')), (card.rows || []).map(r => r[0] + ' ' + r[1]), card.pills || [], [card.note]).filter(Boolean).join('; '));
   box.appendChild(el);
   box.scrollTop = box.scrollHeight;
 }
@@ -4239,12 +4261,15 @@ function openTodayCard(list) {
 function promosCard() {
   const list = chatActivePromos || [];
   if (!list.length) { appendMessage('bot', "There's no discount or promotion running right now. Check back soon!", [{ label: 'See all services', run: chatStartBooking }]); return; }
-  appendCard({ title: 'Promos right now', rows: list.map(p => {
-    const row = p.kind === 'bundle' ? [p.appliesTo + ' bundle', '₱' + Number(p.price).toLocaleString('en-US') + (p.save ? ', save ₱' + Number(p.save).toLocaleString('en-US') : '')] : [p.name + (p.appliesTo ? ' (' + p.appliesTo + ')' : ''), promoOffWord(p)];
-    if (p.where) row[0] += ' · only at ' + p.where;
-    if (p.note) row[0] += ' · Note: ' + p.note;
-    return row;
-  }), actions: [{ label: 'Book now', primary: true, run: chatStartBooking }] });
+  const peso = n => '₱' + Number(n).toLocaleString('en-US'), up = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const deals = list.filter(p => p.kind !== 'discount'), rest = list.filter(p => p.kind === 'discount');
+  appendCard({ title: 'Promos right now', boxes: deals.map(p => ({
+    name: p.name || 'Bundle', service: p.appliesTo,
+    price: p.kind === 'bundle' ? peso(p.price) + (p.save ? ', save ' + peso(p.save) : '') : promoOffWord(p).replace(/^promo price /, ''),
+    // an answer saved before "spots" existed still has the branches as one text
+    lines: p.spots ? p.spots.map(x => [prettyBranchName(x.branch), up(x.slots || '')]) : [],
+    note: [!p.spots && p.where ? 'Only at ' + p.where : '', p.note ? 'Note: ' + p.note : ''].filter(Boolean).join('\n')
+  })), sub: deals.length && rest.length ? 'Discounts' : '', rows: rest.map(p => [p.name, promoOffWord(p)]), actions: [{ label: 'Book now', primary: true, run: chatStartBooking }] });
 }
 let chatSocialLinks = [];
 // "Call us": the salon's main hotline (Settings > Chat answers), only during call hours (8:30 AM to 4:30 PM, salon time)

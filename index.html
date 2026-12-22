@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.21-special-hours">
+  <meta name="zel-build" content="2026.12.22-promo-cards">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -564,6 +564,9 @@
     .bcard .bc-until{ font-size:12px; color:var(--promo); }
     .bcard .bc-add{ margin-left:auto; border:1.5px solid var(--bink); background:#fff; color:var(--bink); border-radius:18px; padding:7px 15px; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
     .bcard.in .bc-add{ background:#14743a; border-color:#14743a; color:#fff; }
+    .bcard .bd-opts{ grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+    .bcard .bd-only{ grid-column:1 / -1; font-size:12px; color:var(--bmut); margin-top:6px; line-height:1.4; }
+    .bcard .bd-normal{ background:none; border:none; padding:4px 0; font:inherit; font-weight:600; color:var(--promo); text-decoration:underline; text-underline-offset:2px; cursor:pointer; text-align:left; }
     .sv-bundle{ color:var(--promo); font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
     /* promo slots: "Davao 1 branch · 8 slots left" under a promo service or bundle (only while a promo with slots is on) */
     .promo-note{ margin-top:6px; font-size:12.5px; line-height:1.45; color:#7a4a00; background:#fff6e0; border-left:3px solid #e0a52a; border-radius:4px; padding:5px 9px; text-align:left; overflow-wrap:anywhere; }
@@ -1506,9 +1509,8 @@ function repriceCart(list) {
   cart.forEach((item, k) => {
     const svc = list.find(s => s.name === item.name), opt = svc && svc.options && svc.options[item.optionIdx];
     if (!opt) return;
-    const free = isConsultName(svc.name) && !parseNumbers(opt.discounted || opt.price).some(n => n > 0);
-    const label = free ? 'Price after consultation' : (opt.label ? opt.label + ' · ' : '') + pesoText(opt.discounted || opt.price) + (opt.discounted ? ` (was ${pesoText(opt.price)})` : '');
-    cart[k] = Object.assign({}, item, { priceLabel: label, priceForTotal: opt.discounted || opt.price, regular: opt.price, base: { priceLabel: label, priceForTotal: opt.discounted || opt.price } }, itemPromoFields(svc, opt));
+    cart[k] = makeCartItem(svc, item.optionIdx, item.deal);
+    if (item.deal && !cart[k].deal) markRowOption(cart[k]);   // that promo is over: the regular service instead
   });
   updateCartBar();
 }
@@ -1599,15 +1601,16 @@ function renderCategories(services) {
   el.innerHTML = '';
   el.classList.remove('loading');
   const categories = [...new Set(services.map(s => s.category))];
-  activeCategory = BUNDLES.length ? BUNDLE_CAT : (categories[0] || null);
+  const deals = dealCount();
+  activeCategory = deals ? BUNDLE_CAT : (categories[0] || null);
   const tiles = document.createElement('div');
   tiles.className = 'cat-tiles';
   tiles.id = 'catTiles';
-  if (BUNDLES.length) {
+  if (deals) {
     const t = document.createElement('button');
     t.type = 'button';
     t.className = 'cat-tile bundle-tile' + (activeCategory === BUNDLE_CAT ? ' sel' : '');
-    t.innerHTML = `<span class="bt-rib">PROMO</span><span class="bt-spark" aria-hidden="true">✨</span>${catIconSvg('bundle')}<span>Bundles</span><span class="bt-n">${BUNDLES.length} deal${BUNDLES.length === 1 ? '' : 's'}</span>`;
+    t.innerHTML = `<span class="bt-rib">PROMO</span><span class="bt-spark" aria-hidden="true">✨</span>${catIconSvg('bundle')}<span>Promos &amp; Bundles</span><span class="bt-n">${deals} deal${deals === 1 ? '' : 's'}</span>`;
     t.onclick = () => showCategory(BUNDLE_CAT);
     t.dataset.cat = BUNDLE_CAT;
     tiles.appendChild(t);
@@ -1623,12 +1626,12 @@ function renderCategories(services) {
   });
   el.appendChild(tiles);
   setTimeout(renderConsultCard, 0);
-  if (BUNDLES.length) {
+  if (deals) {
     const bDiv = document.createElement('div');
     bDiv.className = 'category-block' + (activeCategory === BUNDLE_CAT ? ' show' : '');
     bDiv.dataset.cat = BUNDLE_CAT;
-    bDiv.innerHTML = `<div class="category-header"><span>Bundle deals</span><span class="chevron"></span></div>` +
-      `<div class="bundle-intro">🎁 <b>Bundle deals:</b> get these services together for one special price.</div><div id="bundleCards"></div>`;
+    bDiv.innerHTML = `<div class="category-header"><span>Promos &amp; Bundles</span><span class="chevron"></span></div>` +
+      `<div class="bundle-intro">🎁 <b>Special prices for a limited time.</b> The same services are also in the regular list at their normal price.</div><div id="bundleCards"></div>`;
     el.appendChild(bDiv);
   }
 
@@ -1663,7 +1666,8 @@ function renderCategories(services) {
         : '';
       const inBundle = BUNDLES.some(b => b.parts.some(p => sameName(p.name, s.name)));
       const promo = (offText(s) ? ` &middot; <span class="sv-off" title="${esc(s.discountLabel || '')}">${esc(offText(s))}</span>` : '') +
-        (inBundle && !na ? ` &middot; <span class="sv-bundle" role="button" tabindex="0" onclick="event.stopPropagation(); showCategory(BUNDLE_CAT); document.getElementById('catTiles').scrollIntoView({ block: 'nearest', behavior: 'smooth' })">In a bundle deal 🎁</span>` : '');
+        (inBundle && !na ? ` &middot; <span class="sv-bundle" role="button" tabindex="0" onclick="event.stopPropagation(); openDeals()">In a bundle deal 🎁</span>` : '') +
+        ((s.deals || []).length && !na ? ` &middot; <span class="sv-bundle" role="button" tabindex="0" onclick="event.stopPropagation(); openDeals()">Promo available 🎁</span>` : '');
       row.innerHTML =
         `${thumb}
          <div class="service-row-main">
@@ -1759,19 +1763,100 @@ function toggleCartItem(service, optIdx, btnEl, rowEl) {
   const opt = service.options[optIdx];
   if (!opt) return;
   const existingIdx = cart.findIndex(i => i.name === service.name);
-  const wasSame = existingIdx !== -1 && cart[existingIdx].optionIdx === optIdx;
+  const wasSame = existingIdx !== -1 && cart[existingIdx].optionIdx === optIdx && !cart[existingIdx].deal;   // (a promo card's service is replaced by this one)
   rowEl.querySelectorAll('.len-btn').forEach(b => b.classList.remove('in-cart'));
   if (wasSame) { cart.splice(existingIdx, 1); updateCartBar(); return; }   // tapping the chosen option again removes it
 
-  const free = isConsultName(service.name) && !parseNumbers(opt.discounted || opt.price).some(n => n > 0);
-  const label = free ? 'Price after consultation' : (opt.label ? opt.label + ' · ' : '') + pesoText(opt.discounted || opt.price) + (opt.discounted ? ` (was ${pesoText(opt.price)})` : '');
-  const item = { name: service.name, category: service.category, option: opt.label, optionIdx: optIdx, priceLabel: label, priceForTotal: opt.discounted || opt.price, regular: opt.price, duration: service.duration };
-  item.base = { priceLabel: item.priceLabel, priceForTotal: item.priceForTotal };   // its own price, for when it isn't in a bundle deal
-  Object.assign(item, itemPromoFields(service, opt));
+  const item = makeCartItem(service, optIdx);
   if (existingIdx !== -1) cart[existingIdx] = item;    // switching option keeps the service where it was in the list
   else cart.push(item);
   btnEl.classList.add('in-cart');
   updateCartBar();
+}
+/** One cart item: a service option at its normal price, or (dealName) at the price of that promo card, when it is still on. */
+function makeCartItem(service, optIdx, dealName) {
+  const opt = service.options[optIdx];
+  const free = isConsultName(service.name) && !parseNumbers(opt.discounted || opt.price).some(n => n > 0);
+  const label = free ? 'Price after consultation' : (opt.label ? opt.label + ' · ' : '') + pesoText(opt.discounted || opt.price) + (opt.discounted ? ` (was ${pesoText(opt.price)})` : '');
+  const item = { name: service.name, category: service.category, option: opt.label, optionIdx: optIdx, priceLabel: label, priceForTotal: opt.discounted || opt.price, regular: opt.price, duration: service.duration };
+  Object.assign(item, itemPromoFields(service, opt));
+  const d = dealName ? (service.deals || []).find(x => sameName(x.name, dealName)) : null, o = d && d.opts.find(x => x.i === optIdx);
+  if (o) {
+    item.deal = d.name;
+    item.promo = d.lim ? Object.assign({ name: d.name, pct: d.pct, amount: d.amount, fixed: d.fixed, lens: d.opts.length < service.options.length ? d.opts.map(x => x.label).join(' & ') : '' }, d.lim) : null;
+    item.fb = d.lim ? { priceLabel: label, priceForTotal: opt.discounted || opt.price } : null;    // no slot at the branch or date picked: the normal price
+    item.priceLabel = (o.label ? o.label + ' · ' : '') + pesoText(o.price) + ` (was ${pesoText(o.regular)})`;
+    item.priceForTotal = o.price;
+  }
+  item.base = { priceLabel: item.priceLabel, priceForTotal: item.priceForTotal };   // its own price, for when it isn't in a bundle deal
+  return item;
+}
+/** Shows a regular cart item as chosen on its row in the list. */
+function markRowOption(item) {
+  const row = serviceRow(item.name), btn = row && row.querySelector('.len-btn[data-opt="' + item.optionIdx + '"]');
+  if (row) row.querySelectorAll('.len-btn').forEach(b => b.classList.remove('in-cart'));
+  if (btn) btn.classList.add('in-cart');
+}
+
+// ---------- Promo cards (Settings > Event promotions that name their services) ----------
+// Such a promo is booked from its own card in Promos & Bundles. The same service in the regular list keeps its normal price,
+// so when the promo has no slots left it can still be booked there. The booking system checks the promo again when saving.
+function dealList() {
+  const out = [];
+  (allServices || []).forEach((s, si) => (s.unavailable ? [] : s.deals || []).forEach((d, di) => out.push({ s: s, d: d, si: si, di: di })));
+  return out;
+}
+function dealCount() { return BUNDLES.length + dealList().length; }
+/** Opens Promos & Bundles (the search is cleared first, it hides that part). */
+function openDeals() {
+  const q = document.getElementById('serviceSearch'); if (q.value) { q.value = ''; filterServices(); }
+  showCategory(BUNDLE_CAT); document.getElementById('catTiles').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+/** From a promo card to the same service at its normal price. */
+function openNormalService(si) {
+  const s = allServices[si], row = s && serviceRow(s.name); if (!row) return;
+  showCategory(s.category);
+  document.querySelectorAll('.service-row.open').forEach(r => { r.classList.remove('open'); syncRowHint(r); });
+  if ((s.options || []).length > 1 && !row.classList.contains('in')) { row.classList.add('open'); syncRowHint(row); }
+  row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+/** A length on a promo card: puts the service in the cart at the promo price (in place of the regular one). Tap again to take it out. */
+function toggleDeal(si, di, optIdx) {
+  const s = allServices[si], d = s && (s.deals || [])[di];
+  if (!d || s.unavailable) return;
+  const k = cart.findIndex(i => i.name === s.name), same = k !== -1 && cart[k].deal === d.name && cart[k].optionIdx === optIdx;
+  const row = serviceRow(s.name);
+  if (row) row.querySelectorAll('.len-btn').forEach(b => b.classList.remove('in-cart'));
+  if (same) cart.splice(k, 1);
+  else { const item = makeCartItem(s, optIdx, d.name); if (k !== -1) cart[k] = item; else cart.push(item); }
+  updateCartBar();
+}
+/** No branch has a slot left for the whole promo (a Daily promo gets its slots again every day). */
+function dealFull(d) { return !!d.lim && !d.lim.daily && (d.lim.branches || []).length > 0 && d.lim.branches.every(b => promoLeft(d.lim, d.name, b.branch, '') === 0); }
+function dealCardHtml(x) {
+  const s = x.s, d = x.d, item = cart.find(i => i.name === s.name && i.deal === d.name), full = dealFull(d), one = s.options.length === 1;
+  const end = d.end ? new Date(d.end + 'T00:00:00') : null;
+  const until = end && !isNaN(end) ? 'Until ' + end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  const others = s.options.filter((o, i) => !d.opts.some(p => p.i === i)).map(o => o.label).filter(Boolean);
+  const lows = d.opts.map(o => lowNum(o.price)), low = Math.min.apply(null, lows), many = lows.some(n => n !== low);
+  const top = one || !many ? pesoText(d.opts[0].price) : 'From ₱' + low.toLocaleString('en-US');
+  const save = Math.max.apply(null, d.opts.map(o => lowNum(o.regular) - lowNum(o.price)));
+  const btns = d.opts.map(o => `<button type="button" class="len-btn${item && item.optionIdx === o.i ? ' in-cart' : ''}" aria-pressed="${item && item.optionIdx === o.i ? 'true' : 'false'}" onclick="toggleDeal(${x.si}, ${x.di}, ${o.i})">${o.label ? esc(o.label) + '<br>' : ''}<span class="strike">${esc(pesoText(o.regular))}</span>${esc(pesoText(o.price))}</button>`).join('');
+  const normal = `<button type="button" class="bd-normal" onclick="openNormalService(${x.si})">`;
+  return `<div class="bcard${item ? ' in' : ''}"><div><div class="bc-name">${esc(s.name)}</div><div class="bc-promo">${esc(d.name)}</div>` +
+    `<div class="bc-price"${many && !one ? ' style="font-size:26px"' : ''}>${esc(top)}</div></div>` +
+    `<div class="bc-side">${save > 0 ? `<span class="bc-save">${d.opts.length > 1 ? 'SAVE UP TO' : 'SAVE'} ₱${save.toLocaleString('en-US')}</span>` : ''}</div>` +
+    (s.inclusion ? `<div class="bd-only">${esc(s.inclusion)}</div>` : '') + promoNoteHtml(d.note) + (d.lim ? promoSlotsBox(d.lim, d.name) : '') +
+    (full ? `<div class="bd-only"><b>All promo slots are taken.</b> ${normal}Book ${esc(s.name)} at the normal price</button></div>`
+      : `<div class="bd-opts">${btns}</div>` + (others.length ? `<div class="bd-only">${esc(others.join(' & '))}: not in this promo. ${normal}See the normal price</button></div>` : '')) +
+    `<div class="bc-meta"><span class="bc-until">${esc(until)}</span>${item ? `<button type="button" class="bc-add" onclick="toggleDeal(${x.si}, ${x.di}, ${item.optionIdx})">${icon('check', 15)}Added</button>` : ''}</div></div>`;
+}
+/** Booking again or rescheduling: a service that was booked at a promo card's price goes back to that card, if it is still on. */
+function restoreDeal(svc, idx, price) {
+  const was = String(price || '').replace(/ [(]was .+[)]$/, '');
+  const d = (svc.deals || []).find(x => { const o = x.opts.find(y => y.i === idx); return o && was === pesoText(o.price); });
+  const di = d ? svc.deals.indexOf(d) : -1, item = cart.find(i => i.name === svc.name);
+  if (di !== -1 && item && !item.deal) toggleDeal(allServices.indexOf(svc), di, idx);
 }
 
 // ---------- Bundle deals (Settings > Event promotions with a bundle price) ----------
@@ -1787,7 +1872,7 @@ function bundlePlan(items, list) {
   (list || BUNDLES).slice().sort((a, b) => b.save - a.save).forEach(b => {
     const pick = [];
     for (const p of b.parts) {
-      const k = items.findIndex((it, j) => !used[j] && pick.indexOf(j) === -1 && sameName(it.name, p.name) && (!p.option || sameName(it.option, p.option)));
+      const k = items.findIndex((it, j) => !it.deal && !used[j] && pick.indexOf(j) === -1 && sameName(it.name, p.name) && (!p.option || sameName(it.option, p.option)));
       if (k < 0) return;
       pick.push(k);
     }
@@ -1867,10 +1952,10 @@ function promoNoteHtml(note) { return note ? `<div class="promo-note"><b>Note:</
 function promoSlotsBox(lim, name, title) {
   if (!lim || !(lim.branches || []).length) return '';
   const lines = promoBranchOrder(lim).map(b => {
-    if (b.cap === null || b.cap === undefined) return `<div class="ps-l"><b>${esc(b.branch)} branch</b><span class="n">Promo here</span></div>`;
-    if (lim.daily) return `<div class="ps-l${b.cap <= 0 ? ' full' : ''}"><b>${esc(b.branch)} branch</b><span class="n">${b.cap <= 0 ? 'Full' : slotWord(b.cap) + ' a day'}</span></div>`;
+    if (b.cap === null || b.cap === undefined) return `<div class="ps-l"><b>${esc(String(b.branch).replace(/\s*branch\s*$/i, ''))} branch</b><span class="n">Promo here</span></div>`;
+    if (lim.daily) return `<div class="ps-l${b.cap <= 0 ? ' full' : ''}"><b>${esc(String(b.branch).replace(/\s*branch\s*$/i, ''))} branch</b><span class="n">${b.cap <= 0 ? 'Full' : slotWord(b.cap) + ' a day'}</span></div>`;
     const n = promoLeft(lim, name, b.branch, '');
-    return `<div class="ps-l ${slotLevel(n)}"><b>${esc(b.branch)} branch</b><span class="n">${n <= 0 ? 'Full' : n <= 2 ? 'Only ' + slotWord(n) + ' left!' : slotWord(n) + ' left'}</span></div>`;
+    return `<div class="ps-l ${slotLevel(n)}"><b>${esc(String(b.branch).replace(/\s*branch\s*$/i, ''))} branch</b><span class="n">${n <= 0 ? 'Full' : n <= 2 ? 'Only ' + slotWord(n) + ' left!' : slotWord(n) + ' left'}</span></div>`;
   }).join('');
   const others = (allBranchesData || []).filter(x => !(lim.branches || []).some(b => sameName(b.branch, x.name)));
   return `<div class="ps-box"><div class="ps-h"><span>🎁 ${title ? esc(title) + ' slots' : 'Promo slots'}${lim.daily ? ' (per day)' : ''}</span><span>${lim.end ? 'until ' + esc(mdLabel(lim.end)) : ''}</span></div>${lines}` +
@@ -1890,7 +1975,7 @@ function refreshPromoBoxes() {
   });
   renderBundleCards();
 }
-function anyPromoSlots() { return (allServices || []).some(s => s.promo) || BUNDLES.some(b => b.lim); }
+function anyPromoSlots() { return (allServices || []).some(s => s.promo) || dealList().some(x => x.d.lim) || BUNDLES.some(b => b.lim); }
 /** The slots used so far (only fetched while some promo has slots). */
 function loadPromoSlots(then) {
   if (!anyPromoSlots()) { PROMO_USE = {}; if (then) then(); return; }
@@ -1985,7 +2070,7 @@ function toggleBundle(id) {
     const s = allServices.find(x => sameName(x.name, p.name)), row = s && serviceRow(s.name);
     const btn = row && row.querySelector('.len-btn[data-opt="' + p.optIdx + '"]');
     const cur = cart.find(i => s && i.name === s.name);
-    if (!s || !btn || (cur && cur.optionIdx === p.optIdx)) return;
+    if (!s || !btn || (cur && cur.optionIdx === p.optIdx && !cur.deal)) return;
     toggleCartItem(s, p.optIdx, btn, row);
   });
   updateCartBar();
@@ -2003,11 +2088,13 @@ function bundleCardHtml(b) {
     `<div class="bc-side">${b.save > 0 ? `<span class="bc-save">SAVE ₱${b.save.toLocaleString('en-US')}</span><span class="bc-off">${b.pct}% OFF</span>` : ''}</div>` + promoNoteHtml(b.note) + promoSlotsBox(b.lim, b.name) +
     `<div class="bc-meta"><span class="bc-until">${esc(until)}</span><button type="button" class="bc-add" onclick="toggleBundle('${b.id}')">${inCart ? icon('check', 15) + 'Added' : '+ Add'}</button></div></div>`;
 }
-/** The Bundles category: Hair bundles, then Nail bundles (a group with none is left out). */
+/** The Promos & Bundles category: the promo cards, then Hair bundles and Nail bundles (a group with none is left out). */
 function renderBundleCards() {
   const box = document.getElementById('bundleCards');
   if (!box) return;
-  box.innerHTML = [['hair', 'Hair bundles'], ['nails', 'Nail bundles']].map(g => {
+  const deals = dealList();
+  box.innerHTML = (deals.length ? `<div class="bundle-group">${catIconSvg('promo', 18)}Promos <span class="bg-n">${deals.length}</span></div><div class="bundle-cards">${deals.map(dealCardHtml).join('')}</div>` : '') +
+    [['hair', 'Hair bundles'], ['nails', 'Nail bundles']].map(g => {
     const list = BUNDLES.filter(b => b.group === g[0]);
     return list.length ? `<div class="bundle-group">${bundleIconSvg(g[0])}${g[1]} <span class="bg-n">${list.length}</span></div><div class="bundle-cards">${list.map(bundleCardHtml).join('')}</div>` : '';
   }).join('');
@@ -2590,7 +2677,7 @@ function appointmentMinutes() { return Math.max(groupDuration(cartHairItems()), 
 function cartLinesHtml(items) {
   return items.map(i => {
     const was = /\(was (.+)\)$/.exec(i.priceLabel || '');
-    const bundle = /bundle deal \(was /.test(i.priceLabel || '') && !itemNoDisc(i) ? '<span class="bundle-tag">Bundle</span>' : '';
+    const bundle = /bundle deal \(was /.test(i.priceLabel || '') && !itemNoDisc(i) ? '<span class="bundle-tag">Bundle</span>' : i.deal && i.base && i.priceLabel === i.base.priceLabel && !itemNoDisc(i) ? '<span class="bundle-tag">Promo</span>' : '';
     return `<li class="item-line"><span>${esc(itemTitle(i))}${bundle}</span><span>${was && !itemNoDisc(i) ? `<span class="was-price">${esc(premiumAmount(was[1], itemPremium(i)))}</span>` : ''}${esc(pesoText(itemPrice(i)))}</span></li>`;
   }).join('');
 }
@@ -2708,7 +2795,7 @@ function submitBooking() {
     bad = true;
   }
   if (bad) { const first = document.querySelector('#step5 .field.bad input') || agree || feeAgree; if (first) first.focus(); return; }
-  const items = cart.map(i => ({ name: i.name, hairLength: i.option, priceLabel: i.priceLabel }));   // 'hairLength' is the server's name for the chosen option label
+  const items = cart.map(i => Object.assign({ name: i.name, hairLength: i.option, priceLabel: i.priceLabel }, i.deal ? { deal: i.deal } : {}));   // 'hairLength' is the server's name for the chosen option label
   const common = {
     rescheduledFrom: rescheduleFromId || '',
     clientName: name, clientPhone: phone,
@@ -2812,6 +2899,10 @@ function handleBookingResult(res) {
   } else if (res.promoGone) {
     // the last promo slot was just taken: the new counts, the new prices, and the client confirms again
     if (res.use && typeof res.use === 'object') PROMO_USE = res.use;
+    cart.forEach((i, k) => {   // its promo card is gone: the regular service from here on
+      const s = i.deal && (res.gone || []).some(n => sameName(n, i.deal)) && allServices.find(x => x.name === i.name);
+      if (s) { cart[k] = makeCartItem(s, i.optionIdx); markRowOption(cart[k]); }
+    });
     box.innerHTML = `<div class="bk-fail"><b>The promo just ran out</b><div class="meta">${esc(res.message)}</div><button class="primary" onclick="promoGoneReview()">See the new total</button></div>`;
   } else {
     box.innerHTML = `<div class="bk-fail"><b>Booking failed</b><div class="meta">${esc(res.message)}</div><button class="primary" onclick="goToStep(3)">Pick another time</button></div>`;
@@ -3232,7 +3323,7 @@ function startRebook(b) {
     if (idx < 0) { missing++; return; }
     const row = Array.from(document.querySelectorAll('.service-row')).find(r => r.dataset.serviceName === svc.name.toLowerCase());
     const btn = row && row.querySelector('.len-btn[data-opt="' + idx + '"]');
-    if (btn) toggleCartItem(svc, idx, btn, row); else missing++;
+    if (btn) { toggleCartItem(svc, idx, btn, row); restoreDeal(svc, idx, it.price); } else missing++;
   });
   updateCartBar();
   if (cart.length) showCategory(cart[0].category);
@@ -3332,7 +3423,7 @@ function startReschedule(b, mode) {
     if (idx < 0) { missing++; return; }                    // that option was renamed/removed: let them pick again
     const row = Array.from(document.querySelectorAll('.service-row')).find(r => r.dataset.serviceName === svc.name.toLowerCase());
     const btn = row && row.querySelector('.len-btn[data-opt="' + idx + '"]');
-    if (btn) toggleCartItem(svc, idx, btn, row); else missing++;
+    if (btn) { toggleCartItem(svc, idx, btn, row); restoreDeal(svc, idx, it.price); } else missing++;
   });
   if (cart.length) showCategory(cart[0].category);   // open the category of the services they had
   rescheduleFromId = b.bookingId;
@@ -3564,10 +3655,13 @@ function serviceSummaryReply(service) {
   const dur = service.duration ? ', about ' + durationText(service.duration) : '';
   let msg = '**' + service.name + '** (' + service.category + dur + ') — ' + serviceRangeText(service) + '.';
   if (offText(service)) msg += ' ' + offText(service) + ' right now.';
+  if (dealsText(service)) msg += ' ' + dealsText(service);
   const labels = (service.options || []).map(o => o.label).filter(Boolean);
   if (labels.length > 1) msg += ' Let me know which one — ' + labels.join(', ') + ' — and I\u2019ll give you the exact price.';
   return msg;
 }
+/** "Promo (Christmas Promo): Medium ₱2,500, Long ₱2,500, under Promos & Bundles." for the chat; '' when the service has no promo card. */
+function dealsText(s) { return (s.deals || []).map(d => 'Promo (' + d.name + '): ' + d.opts.map(o => (o.label ? o.label + ' ' : '') + pesoText(o.price)).join(', ') + ', under Promos & Bundles' + (d.lim ? ' while slots last' : '') + '.').join(' '); }
 /** The exact price for one specific option of a service — used once a client names (or later replies with)
  * which option they mean, so the answer is never just a bare number with no context. */
 function serviceOptionReply(service, option) {
@@ -3640,7 +3734,7 @@ function serviceCard(service, option) {
     title: service.name,
     tag: offText(service) ? offText(service).toUpperCase() + ' right now' : '',
     rows: opts.length ? opts.map(o => [o.label || 'Price', pesoText(o.discounted || o.price), o.discounted ? pesoText(o.price) : '']) : [['Price', 'Ask the salon']],
-    note: meta + (service.promoNote ? '\nPromo note: ' + service.promoNote : '') + (service.inclusion ? '\nIncludes: ' + service.inclusion : '') + (!option && opts.length > 1 ? '\nTell me which one for the exact price.' : ''),
+    note: meta + (dealsText(service) ? '\n' + dealsText(service) : '') + (service.promoNote ? '\nPromo note: ' + service.promoNote : '') + (service.inclusion ? '\nIncludes: ' + service.inclusion : '') + (!option && opts.length > 1 ? '\nTell me which one for the exact price.' : ''),
     actions: [{ label: 'Book this service', primary: true, run: () => chatBookService(service.name) }]
   });
 }
@@ -3765,8 +3859,8 @@ function activePromotionsReply() {
   const list = chatActivePromos || [];
   if (!list.length) return "There's no discount or promotion running right now — check back soon!";
   return list.map(p => (p.kind === 'bundle'
-    ? '**' + p.name + '** — bundle deal: ' + p.appliesTo + ' for ₱' + Number(p.price).toLocaleString('en-US') + (p.save ? ' (save ₱' + Number(p.save).toLocaleString('en-US') + ')' : '') + '. Find it under **Bundles** when you book.'
-    : '**' + p.name + '** — ' + promoOffWord(p) + (p.appliesTo ? ' on ' + p.appliesTo : '') + '.') + (p.where ? ' Only at: ' + p.where + '.' : '') + (p.note ? ' Note: ' + p.note : '')).join('\n');
+    ? '**' + p.name + '** — bundle deal: ' + p.appliesTo + ' for ₱' + Number(p.price).toLocaleString('en-US') + (p.save ? ' (save ₱' + Number(p.save).toLocaleString('en-US') + ')' : '') + '. Find it under **Promos & Bundles** when you book.'
+    : '**' + p.name + '** — ' + promoOffWord(p) + (p.appliesTo ? ' on ' + p.appliesTo : '') + '.' + (p.card ? ' Find it under **Promos & Bundles** when you book.' : '')) + (p.where ? ' Only at: ' + p.where + '.' : '') + (p.note ? ' Note: ' + p.note : '')).join('\n');
 }
 
 // ---------- Fallback: distinguishes "this looks business-related but I can't match it" from "I have no idea" ----------

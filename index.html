@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.22-promo-cards">
+  <meta name="zel-build" content="2026.12.22-gold-promo-tile">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -534,18 +534,20 @@
     .consult-card .cc-btn{ margin-top:9px; border:none; background:var(--esp); color:#fff; border-radius:999px; padding:9px 16px; font:600 13.5px inherit; font-family:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
     .consult-card.in .cc-btn{ background:#fff; color:var(--esp); border:1.5px solid var(--esp); }
     @media (max-width:380px){ .cat-tiles{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
-    /* Bundles: the first tile while a bundle deal is on, gold with a gentle glow and a PROMO ribbon so clients notice it */
+    /* Promos & Bundles: a full-width tile above the others while a deal is on (gold frame, ribbon, the deals' prices) */
     .cat-tiles{ padding-top:8px; }
-    .cat-tile.bundle-tile{ position:relative; background:linear-gradient(160deg,#fff6d6 0%,#ffe08a 100%); border:1.5px solid #f5b400; color:#6b2a00; animation:bunGlow 2.2s ease-in-out infinite; }
-    .cat-tile.bundle-tile svg{ color:var(--promo); }
-    .cat-tile.bundle-tile.sel{ border:2px solid var(--promo); background:linear-gradient(160deg,#fff0c2 0%,#ffd45c 100%); }
-    .cat-tile.bundle-tile .bt-rib{ position:absolute; top:-9px; right:-6px; background:var(--promo); color:#fff; font-size:9.5px; font-weight:700; letter-spacing:.8px; padding:3px 7px; border-radius:9px; box-shadow:0 2px 6px rgba(179,38,30,.35); animation:bunBob 1.6s ease-in-out infinite; }
-    .cat-tile.bundle-tile .bt-spark{ position:absolute; top:5px; left:7px; font-size:12px; animation:bunTwinkle 1.8s ease-in-out infinite; }
-    .cat-tile.bundle-tile .bt-n{ font-size:11px; font-weight:600; color:var(--promo); margin-top:-3px; }
-    @keyframes bunGlow{ 0%,100%{ box-shadow:0 2px 8px rgba(245,180,0,.25); } 50%{ box-shadow:0 0 0 4px rgba(245,180,0,.25), 0 4px 14px rgba(245,180,0,.35); } }
-    @keyframes bunBob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-2px); } }
-    @keyframes bunTwinkle{ 0%,100%{ opacity:.35; transform:scale(.85); } 50%{ opacity:1; transform:scale(1.1); } }
-    @media (prefers-reduced-motion:reduce){ .cat-tile.bundle-tile, .cat-tile.bundle-tile .bt-rib, .cat-tile.bundle-tile .bt-spark{ animation:none; } }
+    .cat-tile.bundle-tile{ --gold:#b8860b; grid-column:1/-1; position:relative; display:block; padding:5px; margin:6px 0 2px; background:var(--esp-soft); border:2px solid var(--gold); border-radius:14px; }
+    .cat-tile.bundle-tile.sel{ border-color:var(--gold); background:#f3e6cf; }
+    .cat-tile.bundle-tile .bt-in{ display:block; border:1px solid #cdb27a; border-radius:9px; padding:18px 10px 13px; }
+    .cat-tile.bundle-tile .bt-rib{ position:absolute; top:-13px; left:50%; transform:translateX(-50%); background:var(--promo); color:#fff; font-size:12px; font-weight:600; padding:3px 13px; border-radius:12px; white-space:nowrap; }
+    .cat-tile.bundle-tile .bt-t{ display:flex; align-items:center; justify-content:center; gap:8px; font-family:'Fraunces', Georgia, serif; font-size:21px; font-weight:600; line-height:1.2; color:#3b2a1f; }
+    .cat-tile.bundle-tile .bt-t svg{ color:var(--gold); flex:none; animation:bunTwinkle 2.4s ease-in-out infinite; }
+    .cat-tile.bundle-tile .bt-chips{ display:flex; justify-content:center; flex-wrap:wrap; gap:7px; margin-top:10px; font-size:12.5px; font-weight:500; color:#3b2a1f; }
+    .cat-tile.bundle-tile .bt-chip{ display:inline-flex; gap:5px; max-width:100%; background:#fff; border-radius:14px; padding:4px 11px; white-space:nowrap; }
+    .cat-tile.bundle-tile .bt-chip i{ font-style:normal; overflow:hidden; text-overflow:ellipsis; }
+    .cat-tile.bundle-tile .bt-chip b{ font-weight:600; color:var(--promo); }
+    @keyframes bunTwinkle{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(.62); } }
+    @media (prefers-reduced-motion:reduce){ .cat-tile.bundle-tile .bt-t svg{ animation:none; } }
     .bundle-intro{ background:#fff6d6; border:1px solid #f1d27a; border-radius:10px; padding:10px 12px; font-size:13px; color:#6b4a00; margin:4px 0 2px; line-height:1.4; }
     .bundle-group{ display:flex; align-items:center; gap:8px; margin:16px 2px 10px; font-family:'Fraunces', Georgia, serif; font-size:15.5px; font-weight:600; color:var(--bink); }
     .bundle-group svg{ color:var(--promo); }
@@ -1610,7 +1612,7 @@ function renderCategories(services) {
     const t = document.createElement('button');
     t.type = 'button';
     t.className = 'cat-tile bundle-tile' + (activeCategory === BUNDLE_CAT ? ' sel' : '');
-    t.innerHTML = `<span class="bt-rib">PROMO</span><span class="bt-spark" aria-hidden="true">✨</span>${catIconSvg('bundle')}<span>Promos &amp; Bundles</span><span class="bt-n">${deals} deal${deals === 1 ? '' : 's'}</span>`;
+    t.innerHTML = dealTileHtml();
     t.onclick = () => showCategory(BUNDLE_CAT);
     t.dataset.cat = BUNDLE_CAT;
     tiles.appendChild(t);
@@ -1807,6 +1809,23 @@ function dealList() {
   return out;
 }
 function dealCount() { return BUNDLES.length + dealList().length; }
+/** Inside of the Promos & Bundles tile: the first two deals that still have slots, with their prices, then "+ N more". */
+function dealTileHtml() {
+  const all = dealList().map(x => {
+    const lows = x.d.opts.map(o => lowNum(o.price)), low = Math.min.apply(null, lows);
+    return { d: x.d, name: x.s.name, price: (lows.some(n => n !== low) ? 'from ' : '') + '₱' + low.toLocaleString('en-US') };
+  }).concat(BUNDLES.map(b => ({ d: b, name: b.group === 'nails' ? 'Nail bundle' : 'Hair bundle', price: '₱' + b.price.toLocaleString('en-US') })));
+  const open = all.filter(x => !dealFull(x.d)), show = open.slice(0, 2), more = open.length - show.length;
+  const chips = show.map(x => `<span class="bt-chip"><i>${esc(x.name)}</i><b>${esc(x.price)}</b></span>`).join('') + (more > 0 ? `<span class="bt-chip">+ ${more} more</span>` : '');
+  const star = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>';
+  return `<span class="bt-rib">${all.some(x => x.d.lim || x.d.end) ? 'Limited promo' : 'Promo'}</span><span class="bt-in"><span class="bt-t">${star}<span>Promos &amp; Bundles</span>${star}</span>` +
+    `<span class="bt-chips">${chips || '<span class="bt-chip">Promo slots are full</span>'}</span></span>`;
+}
+/** The slot counts arrive after the tile is drawn, so it is drawn again when they change what it says. */
+function refreshDealTile() {
+  const t = document.querySelector('.bundle-tile'), html = t ? dealTileHtml() : '';
+  if (t && t.dataset.html !== html) { t.dataset.html = html; t.innerHTML = html; }
+}
 /** Opens Promos & Bundles (the search is cleared first, it hides that part). */
 function openDeals() {
   const q = document.getElementById('serviceSearch'); if (q.value) { q.value = ''; filterServices(); }
@@ -2092,6 +2111,7 @@ function bundleCardHtml(b) {
 function renderBundleCards() {
   const box = document.getElementById('bundleCards');
   if (!box) return;
+  refreshDealTile();
   const deals = dealList();
   box.innerHTML = (deals.length ? `<div class="bundle-group">${catIconSvg('promo', 18)}Promos <span class="bg-n">${deals.length}</span></div><div class="bundle-cards">${deals.map(dealCardHtml).join('')}</div>` : '') +
     [['hair', 'Hair bundles'], ['nails', 'Nail bundles']].map(g => {

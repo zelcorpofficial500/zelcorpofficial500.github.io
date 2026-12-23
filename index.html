@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.22-chat-real-prices">
+  <meta name="zel-build" content="2026.12.23-photos-settings">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -1336,6 +1336,7 @@ function startBooking() {
   document.getElementById('landing').classList.add('hidden');
   document.getElementById('manageView').classList.add('hidden');
   document.getElementById('bookingApp').classList.remove('hidden');
+  loadServicePics(activeCategory);
   window.scrollTo(0, 0);
 }
 function goHome() {
@@ -1856,8 +1857,10 @@ function renderCategories(services) {
       row.className = 'service-row' + (opts.length === 1 ? ' single' : '') + (na ? ' sv-na' : '');
       if (na) row.setAttribute('aria-disabled', 'true');
       row.dataset.serviceName = s.name.toLowerCase();
-      const thumb = s.photoUrl
-        ? `<img class="service-thumb" src="${esc(s.photoUrl)}" alt="" onerror="this.outerHTML='<div class=&quot;service-thumb placeholder&quot;>${catIconSvg(cat, 20).replace(/"/g, '&quot;')}</div>'">`
+      if (s.pic) row.dataset.pic = picKey(s);
+      const photo = s.photoUrl || SVC_PICS[picKey(s)] || '';   // s.pic but not here yet: the icon, until loadServicePics brings it
+      const thumb = photo
+        ? `<img class="service-thumb" src="${esc(photo)}" alt="" onerror="this.outerHTML='<div class=&quot;service-thumb placeholder&quot;>${catIconSvg(cat, 20).replace(/"/g, '&quot;')}</div>'">`
         : `<div class="service-thumb placeholder">${catIconSvg(cat, 20)}</div>`;
       // One button per price option, in the order set in the sheet. A service with just a price or
       // range (no options) gets a single button showing only the price. No prices at all = not bookable.
@@ -1912,9 +1915,28 @@ function renderCategories(services) {
     el.appendChild(catDiv);
   });
   updateCartBar();
+  if (currentStep === 1 && !document.getElementById('bookingApp').classList.contains('hidden')) loadServicePics(activeCategory);
+}
+// Service photos: the list only says which services have one (s.pic); the pictures come when their category is opened.
+const SVC_PICS = {}, svcPicsAsked = {};
+function picKey(s) { return s.name + '|' + (s.pic || ''); }
+function loadServicePics(cat) {
+  const want = (allServices || []).filter(s => s.category === cat && s.pic && !SVC_PICS[picKey(s)]);
+  if (!want.length || svcPicsAsked[cat]) return;
+  svcPicsAsked[cat] = true;
+  google.script.run.withSuccessHandler(got => {
+    svcPicsAsked[cat] = false;
+    want.forEach(s => { const p = String((got || {})[s.name] || ''); if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/.test(p)) SVC_PICS[picKey(s)] = p; });
+    document.querySelectorAll('#categoryList .service-row[data-pic]').forEach(row => {
+      const p = SVC_PICS[row.dataset.pic], old = row.querySelector('.service-thumb');
+      if (!p || !old || old.tagName === 'IMG') return;
+      const img = document.createElement('img'); img.className = 'service-thumb'; img.alt = ''; img.src = p; old.replaceWith(img);
+    });
+  }).withFailureHandler(() => { svcPicsAsked[cat] = false; }).getServicePhotos(cat);
 }
 function showCategory(cat) {
   activeCategory = cat;
+  loadServicePics(cat);
   document.querySelectorAll('#catTiles .cat-tile').forEach(t => t.classList.toggle('sel', t.dataset.cat === cat));
   document.querySelectorAll('#categoryList .category-block').forEach(b => b.classList.toggle('show', b.dataset.cat === cat));
 }
@@ -1937,7 +1959,7 @@ function filterServices() {
       if (match) anyVisible = true;
     });
     catDiv.classList.toggle('show', q ? anyVisible : catDiv.dataset.cat === activeCategory);
-    if (anyVisible && q) any = true;
+    if (anyVisible && q) { any = true; if (q.length > 2) loadServicePics(catDiv.dataset.cat); }
   });
   let empty = document.getElementById('searchEmpty');
   if (q && !any) {

@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.23-photos-settings">
+  <meta name="zel-build" content="2026.12.23-promo-photos">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -618,6 +618,7 @@
     /* promo slots: "Davao 1 branch · 8 slots left" under a promo service or bundle (only while a promo with slots is on) */
     .promo-note{ margin-top:6px; font-size:12.5px; line-height:1.45; color:#7a4a00; background:#fff6e0; border-left:3px solid #e0a52a; border-radius:4px; padding:5px 9px; text-align:left; overflow-wrap:anywhere; }
     .bcard .promo-note{ grid-column:1 / -1; }
+    .bcard .bc-pic{ grid-column:1 / -1; display:block; width:100%; max-height:300px; object-fit:contain; background:#f3ead6; border-radius:8px; margin-bottom:8px; }   /* the whole picture, never cropped */
     .ps-box{ margin-top:8px; border:1px solid #f1d27a; background:#fffbea; border-radius:10px; padding:7px 9px; font-size:12.5px; text-align:left; }
     .sp-hours{ margin-top:8px; border:1px solid #f1d27a; background:#fffbea; border-radius:10px; padding:8px 11px; font-size:13px; color:var(--ink, #3a2a20); }
     .sp-hours span{ display:block; margin-top:2px; font-size:12.5px; opacity:.85; }
@@ -1921,6 +1922,7 @@ function renderCategories(services) {
 const SVC_PICS = {}, svcPicsAsked = {};
 function picKey(s) { return s.name + '|' + (s.pic || ''); }
 function loadServicePics(cat) {
+  if (cat === BUNDLE_CAT) { loadDealPics(); return; }
   const want = (allServices || []).filter(s => s.category === cat && s.pic && !SVC_PICS[picKey(s)]);
   if (!want.length || svcPicsAsked[cat]) return;
   svcPicsAsked[cat] = true;
@@ -1933,6 +1935,18 @@ function loadServicePics(cat) {
       const img = document.createElement('img'); img.className = 'service-thumb'; img.alt = ''; img.src = p; old.replaceWith(img);
     });
   }).withFailureHandler(() => { svcPicsAsked[cat] = false; }).getServicePhotos(cat);
+}
+// Promo and bundle photos: the cards carry a stamp (pic); the pictures come once, when the cards are first opened.
+const DEAL_PICS = {}; let dealPicsAsked = false;
+function dealPicHtml(d) { return d.pic && DEAL_PICS[d.pic] ? `<img class="bc-pic" src="${DEAL_PICS[d.pic]}" alt="" decoding="sync">` : ''; }
+function loadDealPics() {
+  if (dealPicsAsked || !dealList().map(x => x.d).concat(BUNDLES).some(d => d.pic && !DEAL_PICS[d.pic])) return;
+  dealPicsAsked = true;
+  google.script.run.withSuccessHandler(got => {
+    dealPicsAsked = false; let any = false;
+    Object.keys(got || {}).forEach(k => { const p = String(got[k] || ''); if (!DEAL_PICS[k] && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/.test(p)) { DEAL_PICS[k] = p; any = true; } });
+    if (any) renderBundleCards();
+  }).withFailureHandler(() => { dealPicsAsked = false; }).getPromoPhotos();
 }
 function showCategory(cat) {
   activeCategory = cat;
@@ -2086,7 +2100,7 @@ function dealCardHtml(x) {
   const save = Math.max.apply(null, d.opts.map(o => lowNum(o.regular) - lowNum(o.price)));
   const btns = d.opts.map(o => `<button type="button" class="len-btn${item && item.optionIdx === o.i ? ' in-cart' : ''}" aria-pressed="${item && item.optionIdx === o.i ? 'true' : 'false'}" onclick="toggleDeal(${x.si}, ${x.di}, ${o.i})">${o.label ? esc(o.label) + '<br>' : ''}<span class="strike">${esc(pesoText(o.regular))}</span>${esc(pesoText(o.price))}</button>`).join('');
   const normal = `<button type="button" class="bd-normal" onclick="openNormalService(${x.si})">`;
-  return `<div class="bcard${item ? ' in' : ''}"><div><div class="bc-name">${esc(s.name)}</div><div class="bc-promo">${esc(d.name)}</div>` +
+  return `<div class="bcard${item ? ' in' : ''}">${dealPicHtml(d)}<div><div class="bc-name">${esc(s.name)}</div><div class="bc-promo">${esc(d.name)}</div>` +
     `<div class="bc-price"${many && !one ? ' style="font-size:26px"' : ''}>${esc(top)}</div></div>` +
     `<div class="bc-side">${save > 0 ? `<span class="bc-save">${d.opts.length > 1 ? 'SAVE UP TO' : 'SAVE'} ₱${save.toLocaleString('en-US')}</span>` : ''}</div>` +
     (s.inclusion ? `<div class="bd-only">${esc(s.inclusion)}</div>` : '') + promoNoteHtml(d.note) + (d.lim ? promoSlotsBox(d.lim, d.name) : '') +
@@ -2325,7 +2339,7 @@ function bundleCardHtml(b) {
   const partsText = b.parts.map(p => p.name + (p.option ? ' (' + p.option + ')' : '')).join(' + ');
   const end = b.end ? new Date(b.end + 'T00:00:00') : null;
   const until = end && !isNaN(end) ? 'Until ' + end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-  return `<div class="bcard${inCart ? ' in' : ''}"><div><div class="bc-name">${names.join(' +<br>')}</div>` +
+  return `<div class="bcard${inCart ? ' in' : ''}">${dealPicHtml(b)}<div><div class="bc-name">${names.join(' +<br>')}</div>` +
     (b.name && !sameName(b.name, partsText) ? `<div class="bc-promo">${esc(b.name)}</div>` : '') +
     `<div class="bc-price">₱${b.price.toLocaleString('en-US')}${b.save > 0 ? `<s>₱${b.regular.toLocaleString('en-US')}</s>` : ''}</div></div>` +
     `<div class="bc-side">${b.save > 0 ? `<span class="bc-save">SAVE ₱${b.save.toLocaleString('en-US')}</span><span class="bc-off">${b.pct}% OFF</span>` : ''}</div>` + promoNoteHtml(b.note) + promoSlotsBox(b.lim, b.name) +

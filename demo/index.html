@@ -68,7 +68,7 @@
     var RULES = { windowDays: DAYS, open: '8:30 AM', lastStart: '5:00 PM', close: '8:00 PM', cutoffHours: 0, policyText: 'This is a demo, so nothing you agree to here is real.', special: [] };
 
     var ANSWERS = {
-      getBootPublic: function () { return { branches: DATA.branches, social: [], resFee: { on: false }, rules: RULES, staffUrl: '', services: DATA.services, bundles: DATA.bundles, theme: ANSWERS.getSeasonTheme(), stamp: 'demo', referral: false }; },
+      getBootPublic: function () { return { branches: DATA.branches, social: [], resFee: { on: false }, rules: RULES, staffUrl: 'https://zelcorpofficial500.github.io/demo/dashboard/', services: DATA.services, bundles: DATA.bundles, theme: ANSWERS.getSeasonTheme(), stamp: 'demo', referral: false }; },
       getServices: function () { return DATA.services; }, getBundlesPublic: function () { return DATA.bundles; }, getBranches: function () { return DATA.branches; }, getBookingRules: function () { return RULES; },
       getLiveContentStamp: function () { return 'demo'; }, getPromoSlotsPublic: function () { return {}; }, getPromoPhotos: function () { return {}; }, getServicePhotos: function () { return {}; },
       getSeasonTheme: function (id) {

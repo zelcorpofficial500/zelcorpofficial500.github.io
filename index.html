@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.23-promo-photos">
+  <meta name="zel-build" content="2026.12.23-promo-posters">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -618,7 +618,13 @@
     /* promo slots: "Davao 1 branch · 8 slots left" under a promo service or bundle (only while a promo with slots is on) */
     .promo-note{ margin-top:6px; font-size:12.5px; line-height:1.45; color:#7a4a00; background:#fff6e0; border-left:3px solid #e0a52a; border-radius:4px; padding:5px 9px; text-align:left; overflow-wrap:anywhere; }
     .bcard .promo-note{ grid-column:1 / -1; }
-    .bcard .bc-pic{ grid-column:1 / -1; display:block; width:100%; max-height:300px; object-fit:contain; background:#f3ead6; border-radius:8px; margin-bottom:8px; }   /* the whole picture, never cropped */
+    .bcard .bc-pic{ grid-column:1 / -1; position:relative; display:block; width:100%; aspect-ratio:2 / 1; max-height:280px; padding:0; border:0; border-radius:8px; overflow:hidden; background:#f3ead6; margin-bottom:8px; }
+    .bcard .bc-pic img{ width:100%; height:100%; object-fit:cover; display:block; } button.bc-pic{ cursor:pointer; }
+    .bcard .bc-pic span{ position:absolute; right:8px; bottom:8px; background:rgba(0,0,0,.74); color:#fff; font:600 12.5px 'Work Sans', Arial, sans-serif; padding:7px 12px; border-radius:16px; }
+    .bcard .bc-pic.made{ aspect-ratio:auto; min-height:130px; box-sizing:border-box; display:flex; align-items:center; gap:10px; background:#d01212; padding:12px 14px 12px 16px; } .bc-pic.made div{ min-width:0; } .bc-pic.made svg{ margin-left:auto; flex:none; }
+    .bc-pic.made em{ font-style:normal; color:#fff; font-size:12.5px; display:block; line-height:1.35; overflow-wrap:anywhere; } .bc-pic.made b{ display:block; font-family:'Fraunces', Georgia, serif; font-size:25px; line-height:1.12; color:#ffe500; margin:4px 0 5px; overflow-wrap:anywhere; }
+    #posterView{ position:fixed; inset:0; z-index:2100; background:rgba(0,0,0,.88); display:flex; align-items:center; justify-content:center; padding:16px; cursor:pointer; }
+    #posterView img{ display:block; max-width:min(94vw, 620px); max-height:90vh; border-radius:8px; } #posterView > button{ position:absolute; top:14px; right:14px; width:46px; height:46px; border-radius:50%; border:0; background:#fff; color:#1a1a1a; font-size:24px; line-height:1; cursor:pointer; z-index:1; }
     .ps-box{ margin-top:8px; border:1px solid #f1d27a; background:#fffbea; border-radius:10px; padding:7px 9px; font-size:12.5px; text-align:left; }
     .sp-hours{ margin-top:8px; border:1px solid #f1d27a; background:#fffbea; border-radius:10px; padding:8px 11px; font-size:13px; color:var(--ink, #3a2a20); }
     .sp-hours span{ display:block; margin-top:2px; font-size:12.5px; opacity:.85; }
@@ -1934,20 +1940,47 @@ function loadServicePics(cat) {
       if (!p || !old || old.tagName === 'IMG') return;
       const img = document.createElement('img'); img.className = 'service-thumb'; img.alt = ''; img.src = p; old.replaceWith(img);
     });
+    renderBundleCards();   // a promo without its own photo shows the photo of its service
   }).withFailureHandler(() => { svcPicsAsked[cat] = false; }).getServicePhotos(cat);
 }
-// Promo and bundle photos: the cards carry a stamp (pic); the pictures come once, when the cards are first opened.
-const DEAL_PICS = {}; let dealPicsAsked = false;
-function dealPicHtml(d) { return d.pic && DEAL_PICS[d.pic] ? `<img class="bc-pic" src="${DEAL_PICS[d.pic]}" alt="" decoding="sync">` : ''; }
-function loadDealPics() {
-  if (dealPicsAsked || !dealList().map(x => x.d).concat(BUNDLES).some(d => d.pic && !DEAL_PICS[d.pic])) return;
-  dealPicsAsked = true;
-  google.script.run.withSuccessHandler(got => {
-    dealPicsAsked = false; let any = false;
-    Object.keys(got || {}).forEach(k => { const p = String(got[k] || ''); if (!DEAL_PICS[k] && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/.test(p)) { DEAL_PICS[k] = p; any = true; } });
-    if (any) renderBundleCards();
-  }).withFailureHandler(() => { dealPicsAsked = false; }).getPromoPhotos();
+// Promo and bundle photos: the cards carry a stamp (pic); the card pictures come once, when the cards are first opened, and
+// the whole poster only when it is tapped. A deal without its own photo shows its service's photo, else a ready-made picture.
+const DEAL_PICS = {}, DEAL_POSTERS = {}; let dealPicsAsked = false, dealPicsDone = false;
+const PIC_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/;
+function dealPicHtml(d, names, save, upTo) {
+  if (d.pic && DEAL_PICS[d.pic]) return `<button type="button" class="bc-pic" onclick="openPoster('${esc(d.pic)}', this)" aria-label="See the full poster of ${esc(d.name)}"><img src="${DEAL_PICS[d.pic]}" alt="" decoding="sync"><span>See full poster</span></button>`;
+  if (d.pic && !dealPicsDone) return '<div class="bc-pic wait"></div>';
+  const s = names.map(n => (allServices || []).find(x => sameName(x.name, n))).find(x => x && (x.photoUrl || SVC_PICS[picKey(x)]));
+  if (s) return `<div class="bc-pic"><img src="${esc(s.photoUrl || SVC_PICS[picKey(s)])}" alt="" decoding="sync" onerror="this.parentNode.remove()"></div>`;
+  return `<div class="bc-pic made" aria-hidden="true"><div><em>${esc(save > 0 ? d.name : 'Special offer')}</em><b>${save > 0 ? (upTo ? 'Save up to' : 'Save') + ' ₱' + save.toLocaleString('en-US') : esc(d.name)}</b><em>${d.end || d.lim ? 'Limited promo' : 'Zel Salon promo'}</em></div>` +
+    '<svg width="78" height="84" viewBox="0 0 78 84"><rect x="8" y="36" width="62" height="44" rx="3" fill="#ffe500"/><rect x="3" y="24" width="72" height="16" rx="3" fill="#ffe500" stroke="#d01212" stroke-width="2"/><rect x="33" y="24" width="12" height="56" fill="#3b2a1f"/><path d="M39 24C26 24 16 18 19 9s16-4 20 15c4-19 17-24 20-15s-7 15-20 15z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></div>';
 }
+function loadDealPics() {
+  const deals = dealList(), all = deals.map(x => ({ d: x.d, names: [x.s.name] })).concat(BUNDLES.map(b => ({ d: b, names: b.parts.map(p => p.name) })));
+  // a deal without its own photo: its services' photos
+  const cats = {}; all.forEach(x => { if (!x.d.pic) x.names.forEach(n => { const s = (allServices || []).find(v => sameName(v.name, n)); if (s && s.pic && !SVC_PICS[picKey(s)]) cats[s.category] = true; }); });
+  Object.keys(cats).forEach(loadServicePics);
+  if (dealPicsAsked || !all.some(x => x.d.pic && !DEAL_PICS[x.d.pic])) return;
+  dealPicsAsked = true;
+  const done = got => {
+    dealPicsAsked = false; dealPicsDone = true;
+    Object.keys(got || {}).forEach(k => { const p = String(got[k] || ''); if (PIC_OK.test(p)) DEAL_PICS[k] = p; });
+    renderBundleCards();
+  };
+  google.script.run.withSuccessHandler(done).withFailureHandler(() => done(null)).getPromoPhotos();
+}
+/** The whole poster over the page. A photo saved without one opens as it is. */
+function openPoster(pic, from) {
+  closePoster();
+  const o = document.createElement('div'); o.id = 'posterView'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Promo poster');
+  o.innerHTML = '<button type="button" aria-label="Close">&times;</button><div class="pv-in"><div class="spinner"></div></div>';
+  o.onclick = closePoster; o.back = from; document.body.appendChild(o); document.body.style.overflow = 'hidden';
+  document.addEventListener('keydown', posterKey); o.querySelector('button').focus();
+  const show = p => { if (PIC_OK.test(String(p || ''))) DEAL_POSTERS[pic] = p; if (!o.isConnected) return; const img = document.createElement('img'); img.alt = 'Promo poster'; img.src = DEAL_POSTERS[pic] || DEAL_PICS[pic]; o.querySelector('.pv-in').replaceChildren(img); };
+  if (DEAL_POSTERS[pic]) show(''); else google.script.run.withSuccessHandler(show).withFailureHandler(() => show('')).getPromoPoster(pic);
+}
+function posterKey(e) { if (e.key === 'Escape') closePoster(); else if (e.key === 'Tab') e.preventDefault(); }
+function closePoster() { const o = document.getElementById('posterView'); if (!o) return; o.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', posterKey); if (o.back && o.back.isConnected) o.back.focus({ preventScroll: true }); }
 function showCategory(cat) {
   activeCategory = cat;
   loadServicePics(cat);
@@ -2100,7 +2133,7 @@ function dealCardHtml(x) {
   const save = Math.max.apply(null, d.opts.map(o => lowNum(o.regular) - lowNum(o.price)));
   const btns = d.opts.map(o => `<button type="button" class="len-btn${item && item.optionIdx === o.i ? ' in-cart' : ''}" aria-pressed="${item && item.optionIdx === o.i ? 'true' : 'false'}" onclick="toggleDeal(${x.si}, ${x.di}, ${o.i})">${o.label ? esc(o.label) + '<br>' : ''}<span class="strike">${esc(pesoText(o.regular))}</span>${esc(pesoText(o.price))}</button>`).join('');
   const normal = `<button type="button" class="bd-normal" onclick="openNormalService(${x.si})">`;
-  return `<div class="bcard${item ? ' in' : ''}">${dealPicHtml(d)}<div><div class="bc-name">${esc(s.name)}</div><div class="bc-promo">${esc(d.name)}</div>` +
+  return `<div class="bcard${item ? ' in' : ''}">${dealPicHtml(d, [s.name], save, d.opts.length > 1)}<div><div class="bc-name">${esc(s.name)}</div><div class="bc-promo">${esc(d.name)}</div>` +
     `<div class="bc-price"${many && !one ? ' style="font-size:26px"' : ''}>${esc(top)}</div></div>` +
     `<div class="bc-side">${save > 0 ? `<span class="bc-save">${d.opts.length > 1 ? 'SAVE UP TO' : 'SAVE'} ₱${save.toLocaleString('en-US')}</span>` : ''}</div>` +
     (s.inclusion ? `<div class="bd-only">${esc(s.inclusion)}</div>` : '') + promoNoteHtml(d.note) + (d.lim ? promoSlotsBox(d.lim, d.name) : '') +
@@ -2339,7 +2372,7 @@ function bundleCardHtml(b) {
   const partsText = b.parts.map(p => p.name + (p.option ? ' (' + p.option + ')' : '')).join(' + ');
   const end = b.end ? new Date(b.end + 'T00:00:00') : null;
   const until = end && !isNaN(end) ? 'Until ' + end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-  return `<div class="bcard${inCart ? ' in' : ''}">${dealPicHtml(b)}<div><div class="bc-name">${names.join(' +<br>')}</div>` +
+  return `<div class="bcard${inCart ? ' in' : ''}">${dealPicHtml(b, b.parts.map(p => p.name), b.save)}<div><div class="bc-name">${names.join(' +<br>')}</div>` +
     (b.name && !sameName(b.name, partsText) ? `<div class="bc-promo">${esc(b.name)}</div>` : '') +
     `<div class="bc-price">₱${b.price.toLocaleString('en-US')}${b.save > 0 ? `<s>₱${b.regular.toLocaleString('en-US')}</s>` : ''}</div></div>` +
     `<div class="bc-side">${b.save > 0 ? `<span class="bc-save">SAVE ₱${b.save.toLocaleString('en-US')}</span><span class="bc-off">${b.pct}% OFF</span>` : ''}</div>` + promoNoteHtml(b.note) + promoSlotsBox(b.lim, b.name) +

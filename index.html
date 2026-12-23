@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.23-sharp-posters">
+  <meta name="zel-build" content="2026.12.23-promo-card-photo">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -619,15 +619,9 @@
     .promo-note{ margin-top:6px; font-size:12.5px; line-height:1.45; color:#7a4a00; background:#fff6e0; border-left:3px solid #e0a52a; border-radius:4px; padding:5px 9px; text-align:left; overflow-wrap:anywhere; }
     .bcard .promo-note{ grid-column:1 / -1; }
     .bcard .bc-pic{ grid-column:1 / -1; position:relative; display:block; width:100%; aspect-ratio:2 / 1; max-height:280px; padding:0; border:0; border-radius:8px; overflow:hidden; background:#f3ead6; margin-bottom:8px; }
-    .bcard .bc-pic img{ width:100%; height:100%; object-fit:cover; display:block; } button.bc-pic{ cursor:pointer; }
-    .bcard .bc-pic span{ position:absolute; right:8px; bottom:8px; background:rgba(0,0,0,.74); color:#fff; font:600 12.5px 'Work Sans', Arial, sans-serif; padding:7px 12px; border-radius:16px; }
-    .bcard .bc-pic.made{ aspect-ratio:auto; min-height:130px; box-sizing:border-box; display:flex; align-items:center; gap:10px; background:#d01212; padding:12px 14px 12px 16px; } .bc-pic.made div{ min-width:0; } .bc-pic.made svg{ margin-left:auto; flex:none; }
-    .bc-pic.made em{ font-style:normal; color:#fff; font-size:12.5px; display:block; line-height:1.35; overflow-wrap:anywhere; } .bc-pic.made b{ display:block; font-family:'Fraunces', Georgia, serif; font-size:25px; line-height:1.12; color:#ffe500; margin:4px 0 5px; overflow-wrap:anywhere; }
-    #posterView{ position:fixed; inset:0; z-index:2100; background:rgba(0,0,0,.88); display:flex; align-items:center; justify-content:center; padding:16px; cursor:pointer; }
-    #posterView .pv-in{ display:flex; align-items:center; justify-content:center; } #posterView img{ display:block; max-width:min(94vw, 760px); max-height:90vh; border-radius:8px; cursor:zoom-in; }
-    #posterView.big .pv-in{ position:absolute; inset:0; display:block; overflow:auto; overscroll-behavior:contain; } #posterView.big img{ max-width:none; max-height:none; width:max(220vw, 1080px); margin:0 auto; border-radius:0; cursor:zoom-out; } @media (min-width:700px){ #posterView.big img{ width:min(96vw, 1400px); } }
-    #posterView > button{ position:absolute; z-index:1; border:0; background:#fff; color:#1a1a1a; cursor:pointer; box-shadow:0 1px 6px rgba(0,0,0,.4); } #posterView .pv-x{ top:14px; right:14px; width:46px; height:46px; border-radius:50%; font-size:24px; line-height:1; } #posterView .pv-z{ bottom:18px; left:50%; transform:translateX(-50%); min-height:44px; padding:0 20px; border-radius:22px; font:600 14px 'Work Sans', Arial, sans-serif; } #posterView .pv-z.hidden{ display:none; }
-    #posterView .pv-err{ max-width:300px; text-align:center; color:#fff; font-size:15px; line-height:1.5; } .pv-err button{ display:block; margin:14px auto 0; min-height:44px; padding:0 20px; border:0; border-radius:22px; background:#fff; color:#1a1a1a; font:600 14px 'Work Sans', Arial, sans-serif; cursor:pointer; }
+    .bcard .bc-pic img{ width:100%; height:100%; object-fit:cover; display:block; }
+    .bcard .bc-pic.made{ aspect-ratio:auto; min-height:130px; box-sizing:border-box; display:flex; align-items:center; gap:10px; background:var(--esp); box-shadow:inset 0 0 0 5px var(--esp), inset 0 0 0 6px #c9a24a; padding:16px 18px 16px 20px; } .bc-pic.made div{ min-width:0; } .bc-pic.made svg{ margin-left:auto; flex:none; }
+    .bc-pic.made em{ font-style:normal; color:#fff; font-size:12.5px; display:block; line-height:1.35; overflow-wrap:anywhere; } .bc-pic.made b{ display:block; font-family:'Fraunces', Georgia, serif; font-size:25px; line-height:1.12; color:#f6d98a; margin:4px 0 5px; overflow-wrap:anywhere; }
     .ps-box{ margin-top:8px; border:1px solid #f1d27a; background:#fffbea; border-radius:10px; padding:7px 9px; font-size:12.5px; text-align:left; }
     .sp-hours{ margin-top:8px; border:1px solid #f1d27a; background:#fffbea; border-radius:10px; padding:8px 11px; font-size:13px; color:var(--ink, #3a2a20); }
     .sp-hours span{ display:block; margin-top:2px; font-size:12.5px; opacity:.85; }
@@ -1946,17 +1940,17 @@ function loadServicePics(cat) {
     renderBundleCards();   // a promo without its own photo shows the photo of its service
   }).withFailureHandler(() => { svcPicsAsked[cat] = false; }).getServicePhotos(cat);
 }
-// Promo and bundle photos: the cards carry a stamp (pic); the card pictures come once, when the cards are first opened, and
-// then the whole posters. A deal without its own photo shows its service's photo, else a ready-made picture.
-const DEAL_PICS = {}, DEAL_POSTERS = {}; let dealPicsAsked = false, dealPicsDone = false;
+// Promo and bundle photos: the cards carry a stamp (pic); the pictures come once, when the cards are first opened.
+// A deal without its own photo shows the photo of its service, else a ready-made picture in the salon's brown and gold.
+const DEAL_PICS = {}; let dealPicsAsked = false, dealPicsDone = false;
 const PIC_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/;
 function dealPicHtml(d, names, save, upTo) {
-  if (d.pic && DEAL_PICS[d.pic]) return `<button type="button" class="bc-pic" data-pic="${esc(d.pic)}" onclick="openPoster('${esc(d.pic)}', this)" aria-label="See the full poster of ${esc(d.name)}"><img src="${DEAL_PICS[d.pic]}" alt="" decoding="sync"><span>See full poster</span></button>`;
+  if (d.pic && DEAL_PICS[d.pic]) return `<div class="bc-pic"><img src="${DEAL_PICS[d.pic]}" alt="" decoding="sync"></div>`;
   if (d.pic && !dealPicsDone) return '<div class="bc-pic wait"></div>';
   const s = names.map(n => (allServices || []).find(x => sameName(x.name, n))).find(x => x && (x.photoUrl || SVC_PICS[picKey(x)]));
   if (s) return `<div class="bc-pic"><img src="${esc(s.photoUrl || SVC_PICS[picKey(s)])}" alt="" decoding="sync" onerror="this.parentNode.remove()"></div>`;
   return `<div class="bc-pic made" aria-hidden="true"><div><em>${esc(save > 0 ? d.name : 'Special offer')}</em><b>${save > 0 ? (upTo ? 'Save up to' : 'Save') + ' ₱' + save.toLocaleString('en-US') : esc(d.name)}</b><em>${d.end || d.lim ? 'Limited promo' : 'Zel Salon promo'}</em></div>` +
-    '<svg width="78" height="84" viewBox="0 0 78 84"><rect x="8" y="36" width="62" height="44" rx="3" fill="#ffe500"/><rect x="3" y="24" width="72" height="16" rx="3" fill="#ffe500" stroke="#d01212" stroke-width="2"/><rect x="33" y="24" width="12" height="56" fill="#3b2a1f"/><path d="M39 24C26 24 16 18 19 9s16-4 20 15c4-19 17-24 20-15s-7 15-20 15z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></div>';
+    '<svg width="78" height="84" viewBox="0 0 78 84"><rect x="8" y="36" width="62" height="44" rx="3" fill="#f7f2eb"/><rect x="3" y="24" width="72" height="16" rx="3" fill="#f7f2eb" stroke="#5E4433" stroke-width="2"/><rect x="33" y="24" width="12" height="56" fill="#c9a24a"/><path d="M39 24C26 24 16 18 19 9s16-4 20 15c4-19 17-24 20-15s-7 15-20 15z" fill="none" stroke="#c9a24a" stroke-width="5" stroke-linejoin="round"/></svg></div>';
 }
 function loadDealPics() {
   const deals = dealList(), all = deals.map(x => ({ d: x.d, names: [x.s.name] })).concat(BUNDLES.map(b => ({ d: b, names: b.parts.map(p => p.name) })));
@@ -1968,59 +1962,10 @@ function loadDealPics() {
   const done = got => {
     dealPicsAsked = false; dealPicsDone = true;
     Object.keys(got || {}).forEach(k => { const p = String(got[k] || ''); if (PIC_OK.test(p)) DEAL_PICS[k] = p; });
-    renderBundleCards(); preloadPosters();
+    renderBundleCards();
   };
   google.script.run.withSuccessHandler(done).withFailureHandler(() => done(null)).getPromoPhotos();
 }
-/** The whole poster of one promo, fetched once. ok('') = this photo was saved without a poster; bad() = could not load it now. */
-const posterWait = {};
-function getPoster(pic, ok, bad) {
-  if (pic in DEAL_POSTERS) { ok(DEAL_POSTERS[pic]); return; }
-  if (posterWait[pic]) { posterWait[pic].push([ok, bad]); return; }
-  posterWait[pic] = [[ok, bad]];
-  const end = (i, v) => { const all = posterWait[pic]; delete posterWait[pic]; all.forEach(f => f[i](v)); };
-  google.script.run.withSuccessHandler(p => { p = String(p || ''); DEAL_POSTERS[pic] = PIC_OK.test(p) ? p : ''; end(0, DEAL_POSTERS[pic]); }).withFailureHandler(() => end(1)).getPromoPoster(pic);
-}
-/** The first few posters load quietly, one at a time, once the cards show: a tap then opens at once. Not on data saver. */
-function preloadPosters() {
-  if (navigator.connection && navigator.connection.saveData) return;
-  const list = [...document.querySelectorAll('#bundleCards button.bc-pic')].map(b => b.dataset.pic).slice(0, 4);
-  const next = () => { const p = list.shift(); if (p) getPoster(p, next, () => {}); };
-  next();
-}
-/** The whole poster over the page: a loading circle until the sharp one is here, never a blurry one first. */
-function openPoster(pic, from) {
-  closePoster();
-  const o = document.createElement('div'); o.id = 'posterView'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Promo poster');
-  o.innerHTML = '<div class="pv-in"></div><button type="button" class="pv-x" aria-label="Close">&times;</button><button type="button" class="pv-z hidden">Zoom in</button>';
-  const box = o.querySelector('.pv-in'), zoom = o.querySelector('.pv-z');
-  o.onclick = closePoster; o.back = from; document.body.appendChild(o); document.body.style.overflow = 'hidden';
-  document.addEventListener('keydown', posterKey); o.querySelector('.pv-x').focus();
-  const show = p => {
-    if (!o.isConnected) return;
-    const img = document.createElement('img'); img.alt = 'Promo poster'; img.src = p || DEAL_PICS[pic]; box.replaceChildren(img); zoom.classList.remove('hidden');
-    // zoom in where it was tapped (the button: the middle), and back out
-    const flip = (e, fx, fy) => { e.stopPropagation(); const big = o.classList.toggle('big'); zoom.textContent = big ? 'Zoom out' : 'Zoom in'; if (big) { box.scrollLeft = img.offsetWidth * fx - box.clientWidth / 2; box.scrollTop = img.offsetHeight * fy - box.clientHeight / 2; } };
-    img.onclick = e => { const r = img.getBoundingClientRect(); flip(e, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
-    zoom.onclick = e => flip(e, 0.5, 0.5);
-  };
-  const load = () => {
-    box.innerHTML = '<div class="spinner"></div>';
-    getPoster(pic, show, () => {
-      if (!o.isConnected) return;
-      box.innerHTML = '<div class="pv-err" role="alert">The poster could not load. Check your internet connection.<button type="button">Try again</button></div>';
-      const b = box.querySelector('button'); b.onclick = e => { e.stopPropagation(); o.querySelector('.pv-x').focus(); load(); };
-    });
-  };
-  load();
-}
-function posterKey(e) {
-  if (e.key === 'Escape') { closePoster(); return; }
-  if (e.key !== 'Tab') return;
-  const all = [...document.querySelectorAll('#posterView button:not(.hidden)')], i = all.indexOf(document.activeElement);
-  e.preventDefault(); if (all.length) all[(i + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus();
-}
-function closePoster() { const o = document.getElementById('posterView'); if (!o) return; o.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', posterKey); if (o.back && o.back.isConnected) o.back.focus({ preventScroll: true }); }
 function showCategory(cat) {
   activeCategory = cat;
   loadServicePics(cat);

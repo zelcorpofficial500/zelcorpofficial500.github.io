@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.23-promo-card-photo">
+  <meta name="zel-build" content="2026.12.24-christmas-santa">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -593,6 +593,32 @@
     @keyframes snSway{ 0%,100%{ transform:rotate(-3deg); } 50%{ transform:rotate(3deg); } }
     @keyframes snGlow{ 0%,100%{ opacity:1; } 50%{ opacity:.65; } }
     @keyframes snFall{ from{ transform:translate3d(0,0,0); } to{ transform:translate3d(14px,calc(100vh + 24px),0); } }
+    /* Christmas only (body.sn-play): the decorations swing, the snow moves away from the finger or mouse, and once per visit the star lights the page and Santa flies over it */
+    #xpSnow{ position:fixed; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
+    #xpBurst{ position:fixed; inset:0; width:100%; height:100%; z-index:850; pointer-events:none; }
+    .sn-top .xp-tap{ pointer-events:auto; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .xp-swing{ animation:xpSwing 1.5s ease-out; }
+    @keyframes xpSwing{ 0%,100%{ transform:rotate(0); } 20%{ transform:rotate(8deg); } 45%{ transform:rotate(-5deg); } 70%{ transform:rotate(3deg); } }
+    body.sn-play .cat-tile svg.sn-orn{ transform-origin:50% 0; }
+    body.sn-play .cat-tile.sel svg.sn-orn, body.sn-play .cat-tile:hover svg.sn-orn, body.sn-play .cat-tile svg.sn-orn.xp-swing{ animation:xpSwing 1.5s ease-out; }
+    body.sn-play .sn-hat{ transition:transform .35s cubic-bezier(.3,1.8,.5,1); }
+    body.sn-play .sn-logo:hover .sn-hat, body.sn-play .sn-logo.hop .sn-hat{ transform:translateY(-4px) rotate(-10deg); }
+    body.sn-play .sn-lights circle{ transform-box:fill-box; transform-origin:center; transition:transform .2s ease; }
+    body.sn-play .sn-lights circle.near{ transform:scale(1.3); filter:drop-shadow(0 0 4px rgba(254,236,2,.8)); }
+    @property --xr{ syntax:'<length>'; inherits:false; initial-value:0px; }
+    #xo{ position:fixed; inset:0; z-index:9000; overflow:hidden; cursor:pointer; }
+    #xo.free{ pointer-events:none; }
+    .xo-dark{ position:absolute; inset:0; background:radial-gradient(circle at var(--sx) var(--sy), transparent var(--xr), #0d0b09 calc(var(--xr) + 130px)); animation:xoLight 1.1s var(--t) cubic-bezier(.5,0,.8,.6) both, xoOut .3s calc(var(--t) + .75s) both; }
+    @keyframes xoLight{ from{ --xr:26px; } to{ --xr:1500px; } } @keyframes xoOut{ to{ opacity:0; } }
+    .xs{ position:absolute; left:0; top:0; width:min(660px,98vw); will-change:transform; }
+    .xs svg{ display:block; width:100%; overflow:visible; }
+    .xs .deer{ transform-box:fill-box; transform-origin:50% 60%; animation:xsHop .42s ease-in-out infinite alternate; } .xs .deer.two{ animation-delay:-.2s; }
+    .xs .lf, .xs .lb{ transform-box:fill-box; animation:xsLf .42s ease-in-out infinite alternate; } .xs .lf{ transform-origin:0 0; } .xs .lb{ transform-origin:100% 0; animation-name:xsLb; }
+    .xs .wave{ transform-origin:80px 33px; animation:xsWave .36s ease-in-out infinite alternate; }
+    .xs .tail circle{ animation:xsTw .5s ease-in-out infinite alternate; }
+    @keyframes xsHop{ from{ transform:translateY(2px) rotate(2deg); } to{ transform:translateY(-3px) rotate(-3deg); } }
+    @keyframes xsLf{ from{ transform:rotate(16deg); } to{ transform:rotate(-14deg); } } @keyframes xsLb{ from{ transform:rotate(-14deg); } to{ transform:rotate(14deg); } }
+    @keyframes xsWave{ from{ transform:rotate(-12deg); } to{ transform:rotate(16deg); } } @keyframes xsTw{ from{ opacity:.25; } }
     .bundle-intro{ background:#fff6d6; border:1px solid #f1d27a; border-radius:10px; padding:10px 12px; font-size:13px; color:#6b4a00; margin:4px 0 2px; line-height:1.4; }
     .bundle-group{ display:flex; align-items:center; gap:8px; margin:16px 2px 10px; font-family:'Fraunces', Georgia, serif; font-size:15.5px; font-weight:600; color:var(--bink); }
     .bundle-group svg{ color:var(--promo); }
@@ -1523,8 +1549,9 @@ let bootServicesJson = '', SERVICES_FRESH = false;
 // ---------- Seasonal themes (Settings > Seasonal themes): decorations and a greeting; the salon's colors stay as they are ----------
 const SEASONS = {
   christmas: {
-    line: 'Look your best for the holidays. Book in a few taps, no account needed.', ribbon: 'Christmas promo', snow: true,
-    top: '<svg class="sn-top sn-el" viewBox="0 0 300 104" aria-hidden="true"><g stroke="#feec02" stroke-width="1.3"><path d="M34 0V46M84 0V64M216 0V64M266 0V46"/></g><g fill="#e21414"><circle cx="84" cy="73" r="9"/><circle cx="216" cy="73" r="9"/></g><g fill="none" stroke="#feec02" stroke-width="2"><circle cx="34" cy="55" r="9"/><circle cx="266" cy="55" r="9"/></g><g class="sn-sway"><path d="M150 0V10M136 66l-6 30M141 68l-3 30M164 66l6 30M159 68l3 30" stroke="#feec02" stroke-width="2"/><g class="sn-glow"><path d="M150 8l8.8 22.4 24 1.4-18.6 15.2 6.1 23.2-20.3-13-20.3 13 6.1-23.2-18.6-15.2 24-1.4z" fill="#feec02"/><path d="M150 25l4.6 10.6 11.6 1-8.8 7.6 2.6 11.3-10-6-10 6 2.6-11.3-8.8-7.6 11.6-1z" fill="#e21414"/></g></g></svg>',
+    line: 'Look your best for the holidays. Book in a few taps, no account needed.', ribbon: 'Christmas promo', play: true,
+    top: '<svg class="sn-top sn-el" viewBox="0 0 300 104" aria-hidden="true">' + [[34, 46], [84, 64, 1], [216, 64, 1], [266, 46]].map(b => '<g class="xp-tap" style="transform-origin:' + b[0] + 'px 0"><path d="M' + b[0] + ' 0V' + b[1] + '" stroke="#feec02" stroke-width="1.3"/><circle cx="' + b[0] + '" cy="' + (b[1] + 9) + '" r="9" ' + (b[2] ? 'fill="#e21414"' : 'fill="none" stroke="#feec02" stroke-width="2"') + '/><circle cx="' + b[0] + '" cy="' + (b[1] + 9) + '" r="19" fill="transparent"/></g>').join('') +
+      '<g class="xp-tap star" style="transform-origin:150px 0"><g class="sn-sway"><path d="M150 0V10M136 66l-6 30M141 68l-3 30M164 66l6 30M159 68l3 30" stroke="#feec02" stroke-width="2"/><g class="sn-glow"><path d="M150 8l8.8 22.4 24 1.4-18.6 15.2 6.1 23.2-20.3-13-20.3 13 6.1-23.2-18.6-15.2 24-1.4z" fill="#feec02"/><path d="M150 25l4.6 10.6 11.6 1-8.8 7.6 2.6 11.3-10-6-10 6 2.6-11.3-8.8-7.6 11.6-1z" fill="#e21414"/></g></g><circle cx="150" cy="42" r="32" fill="transparent"/></g></svg>',
     hat: '<svg class="sn-hat sn-el" viewBox="0 0 42 32" aria-hidden="true"><path d="M6 25Q10 4 26 3Q35 5 37 16L30 12L33 25z" fill="#e21414"/><g fill="#fff" stroke="#d8cfc2" stroke-width=".6"><rect x="3" y="23" width="33" height="7" rx="3.5"/><circle cx="37" cy="17" r="3.8"/></g></svg>',
     stepLine: 'Treat yourself this Christmas',
     lights: '<svg class="sn-lights sn-el" aria-hidden="true">' + [0, 288, 576].map(x => '<g transform="translate(' + x + ' 0)"><path d="M0 8Q36 24 72 7T144 14T216 9T288 8" fill="none" stroke="#a89d8c" stroke-width="2"/><g class="a"><circle cx="18" cy="15" r="5" fill="#feec02"/><circle cx="76" cy="7" r="5" fill="#fff"/><circle cx="132" cy="15" r="5" fill="#e21414"/><circle cx="188" cy="16" r="5" fill="#feec02"/><circle cx="244" cy="6" r="5" fill="#fff"/></g><g class="b"><circle cx="46" cy="14" r="5" fill="#e21414"/><circle cx="104" cy="8" r="5" fill="#feec02"/><circle cx="160" cy="17" r="5" fill="#fff"/><circle cx="216" cy="9" r="5" fill="#e21414"/><circle cx="270" cy="6" r="5" fill="#feec02"/></g></g>').join('') + '</svg>',
@@ -1637,7 +1664,7 @@ function applySeason(t) {
   if (key === seasonShown) return;
   seasonShown = key; SEASON = s;
   document.querySelectorAll('.sn-el').forEach(e => e.remove());
-  document.body.classList.toggle('season', !!s);
+  document.body.classList.toggle('season', !!s); document.body.classList.toggle('sn-play', !!(s && s.play));
   const h1 = document.querySelector('.hero h1'), p = document.querySelector('.hero > p');
   if (!applySeason.was) applySeason.was = [h1.textContent, p.textContent];
   h1.textContent = s ? t.greeting : applySeason.was[0];
@@ -1653,7 +1680,7 @@ function applySeason(t) {
     const line = document.createElement('div'); line.className = 'sn-line sn-el'; line.textContent = s.stepLine;
     document.querySelector('#step1 .step-head').insertAdjacentElement('afterend', line);
     decorateTiles();
-    if (s.snow || s.bits) {
+    if (s.bits) {
       const box = document.createElement('div'); box.className = 'sn-fall sn-el' + (s.bits ? ' bits' + s.way : ''); box.setAttribute('aria-hidden', 'true');
       for (let i = 0; i < (s.size > 15 ? 11 : 18); i++) {
         const f = document.createElement('i'), z = (s.size || 4) + i % 3 * 1.5, sec = 11 + i * 7 % 9;
@@ -1664,13 +1691,148 @@ function applySeason(t) {
       document.querySelector('.bg-photo').insertAdjacentElement('afterend', box);
     }
   }
+  if (s && s.play) CHRISTMAS.start();
   refreshDealTile();
 }
+/** What makes the Christmas theme playful: nothing here runs in the other seasons or without a theme, and phones set to "reduce motion" get none of it. */
+const CHRISTMAS = (function () {
+  const R = '#e21414', Y = '#feec02', C = '#fffdf7', GOLD = '#d9a514', SEEN = 'zelSantaSeen';
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const on = () => !!(SEASON && SEASON.play);
+  let snow = null, top, sx, tx, W, H, flakes = [], bits = [], px = -999, py = -999, last = 0, dirty = false, going = false, near = 0, rest = 0;
+
+  // snow that moves away from the finger or mouse, and a small burst
+  function fit() {
+    var d = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    [[snow, sx], [top, tx]].forEach(function (p) { p[0].width = W * d; p[0].height = H * d; p[1].setTransform(d, 0, 0, d, 0, 0); });
+    var n = Math.min(36, Math.round(W * H / 20000));
+    while (flakes.length < n) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 1.6, v: 22 + Math.random() * 30, a: Math.random() * 6, dx: 0, dy: 0 });
+    flakes.length = n;
+  }
+  function burst(x, y, n) {
+    if (calm) return;
+    for (var i = 0; i < n; i++) { var a = Math.random() * 6.283, s = 60 + Math.random() * 190; bits.push({ x: x, y: y, dx: Math.cos(a) * s, dy: Math.sin(a) * s - 90, r: 2 + Math.random() * 2.6, t: 0, c: [C, Y, R][i % 3] }); }
+  }
+  function frame(now) {
+    var dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!on()) { going = false; sx.clearRect(0, 0, W, H); tx.clearRect(0, 0, W, H); bits = []; return; }     // the theme ended while the page was open
+    requestAnimationFrame(frame);
+    sx.clearRect(0, 0, W, H); sx.fillStyle = 'rgba(255,255,255,.6)';
+    flakes.forEach(function (f) {
+      var ax = f.x - px, ay = f.y - py, q = ax * ax + ay * ay;
+      if (q < 12100) { var k = (110 - Math.sqrt(q)) * 9 * dt, l = Math.sqrt(q) || 1; f.dx += ax / l * k; f.dy += ay / l * k; }
+      f.dx *= 1 - 1.8 * dt; f.dy *= 1 - 1.8 * dt; f.a += dt;
+      f.x += (f.dx + Math.sin(f.a) * 9) * dt; f.y += (f.v + f.dy) * dt;
+      if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; f.dx = f.dy = 0; }
+      if (f.x < -6) f.x = W + 5; if (f.x > W + 6) f.x = -5;
+      sx.beginPath(); sx.arc(f.x, f.y, f.r, 0, 6.283); sx.fill();
+    });
+    if (bits.length || dirty) {
+      tx.clearRect(0, 0, W, H); dirty = bits.length > 0;
+      bits = bits.filter(function (b) { b.t += dt; b.dy += 260 * dt; b.x += b.dx * dt; b.y += b.dy * dt; if (b.t > 1.3) return false; tx.globalAlpha = 1 - b.t / 1.3; tx.fillStyle = b.c; tx.beginPath(); tx.arc(b.x, b.y, b.r, 0, 6.283); tx.fill(); return true; });
+      tx.globalAlpha = 1;
+    }
+  }
+  function start() {
+    if (calm) return;
+    if (!snow) build();
+    if (!going) { going = true; requestAnimationFrame(frame); }
+  }
+  function build() {
+    snow = document.createElement('canvas'); top = document.createElement('canvas'); snow.id = 'xpSnow'; top.id = 'xpBurst';
+    [snow, top].forEach(c => c.setAttribute('aria-hidden', 'true'));
+    document.querySelector('.bg-photo').insertAdjacentElement('afterend', snow); document.body.appendChild(top);
+    sx = snow.getContext('2d'); tx = top.getContext('2d');
+    addEventListener('resize', fit); fit();
+    addEventListener('pointermove', e => {
+      px = e.clientX; py = e.clientY;
+      if (on() && !near) near = requestAnimationFrame(() => {      // the little bulbs near the mouse grow and glow
+        near = 0;
+        document.querySelectorAll('.sn-lights circle').forEach(b => { const q = b.getBoundingClientRect(); b.classList.toggle('near', q.width > 0 && Math.hypot(q.left + q.width / 2 - px, q.top + q.height / 2 - py) < 58); });
+      });
+    }, { passive: true });
+    addEventListener('pointerdown', e => {
+      px = e.clientX; py = e.clientY;
+      const l = on() && e.target.closest && e.target.closest('.sn-logo'); if (l) { l.classList.add('hop'); setTimeout(() => l.classList.remove('hop'), 450); }
+    }, { passive: true });
+    ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, e => { if (e.pointerType !== 'mouse') away(); }, { passive: true }));
+    document.addEventListener('mouseleave', away);
+    document.addEventListener('pointerover', ring); document.addEventListener('click', ring);
+    addEventListener('scroll', () => {                             // no mouse on a phone: scrolling makes them swing
+      if (!on() || Date.now() < rest || matchMedia('(hover:hover)').matches) return;
+      rest = Date.now() + 1900;
+      document.querySelectorAll('.xp-tap, .cat-tile .sn-orn').forEach(g => { const q = g.getBoundingClientRect(); if (q.width && q.bottom > 0 && q.top < H) swing(g); });
+    }, { passive: true, capture: true });
+  }
+  function away() { px = py = -999; document.querySelectorAll('.sn-lights .near').forEach(b => b.classList.remove('near')); }
+  function swing(g) { if (g.classList.contains('xp-swing')) return; g.classList.add('xp-swing'); setTimeout(() => g.classList.remove('xp-swing'), 1500); }
+  function ring(e) {
+    const g = e.target.closest && e.target.closest('.xp-tap'); if (!g) return;
+    swing(g);
+    if (e.type === 'click' && g.classList.contains('star')) { const q = g.getBoundingClientRect(); burst(q.left + q.width / 2, q.top + q.height / 2, 16); }
+  }
+
+  // the opening, once per visit: the star drops and lights the page, then Santa flies over it
+  function deer(x, y, lead) {
+    var leg = function (d, c) { return '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>'; };
+    return '<g transform="translate(' + x + ' ' + y + ')"><g class="deer' + (lead ? ' two' : '') + '">' +
+      '<g class="lf">' + leg('M17 5L31 17L44 13', '#6f4a2c') + '</g><g class="lb">' + leg('M-18 5L-31 18L-43 15', '#6f4a2c') + '</g>' +
+      '<path d="M-27 -5Q-34 -11 -33 -3Q-31 2 -26 1z" fill="' + C + '"/>' +
+      '<path d="M-28 0Q-28 -12 -12 -12Q4 -11 14 -14Q22 -20 27 -33L38 -27Q34 -10 28 0Q22 11 6 9Q-8 7 -18 10Q-28 9 -28 0z" fill="#a06c40"/>' +
+      '<path d="M-14 8Q-4 5 6 9Q18 11 25 3Q12 6 0 3Q-10 2 -14 8z" fill="#d9b48a"/>' +
+      '<g class="lf">' + leg('M14 6L25 21L36 24', '#8a5a34') + '</g><g class="lb">' + leg('M-14 7L-24 22L-36 25', '#8a5a34') + '</g>' +
+      '<path d="M31 -39Q27 -50 18 -54M28.500 -46Q22 -45 17 -47M34 -39Q35 -51 28 -60M35 -48Q40 -51 41 -58" fill="none" stroke="#e8c98e" stroke-width="2.8" stroke-linecap="round"/>' +
+      '<path d="M27 -35Q17 -39 16 -33Q20 -28 28 -30z" fill="#8a5a34"/><path d="M25 -31Q27 -41 37 -39Q45 -36 52 -29Q54 -23 47 -22Q38 -22 32 -24Q26 -26 25 -31z" fill="#a06c40"/>' +
+      '<circle cx="37" cy="-33" r="1.900" fill="#17140f"/><circle cx="52" cy="-27" r="' + (lead ? 4.2 : 2.8) + '" fill="' + (lead ? R : '#17140f') + '"/>' +
+      '<path d="M18 -17Q25 -9 32 -12" fill="none" stroke="' + R + '" stroke-width="5"/><circle cx="25" cy="-9" r="2.800" fill="' + Y + '"/><path d="M-3 -12Q-6 0 -3 9" fill="none" stroke="' + R + '" stroke-width="3.500"/></g></g>';
+  }
+  function sleigh() {
+  var tail = ''; for (var i = 0; i < 13; i++) tail += '<circle cx="' + (-4 - i * 11) + '" cy="' + (76 + [0, 9, -8, 4, -3, 11, -10][i % 7]) + '" r="' + (3.4 - i * .18).toFixed(2) + '" fill="' + (i % 3 ? Y : C) + '" style="animation-delay:-' + (i * .13).toFixed(2) + 's"/>';
+  return '<svg viewBox="0 0 350 112" aria-hidden="true"><g class="tail">' + tail + '</g>' +
+    '<path d="M100 44Q150 62 186 45M186 45Q240 58 290 43" fill="none" stroke="' + Y + '" stroke-width="1.800"/>' + deer(178, 60, false) + deer(270, 58, true) +
+    // sack, Santa, then the sleigh in front of them
+    '<path d="M14 54Q4 22 28 18Q26 11 34 10Q42 11 40 18Q58 24 52 56z" fill="#7a573e"/><path d="M28 18Q34 21 40 18" stroke="' + Y + '" stroke-width="3" fill="none"/>' +
+    '<path d="M50 62Q46 32 66 29Q86 30 88 62z" fill="' + R + '"/><path d="M52 52H88" stroke="#17140f" stroke-width="5"/><rect x="66" y="48.500" width="8" height="7" fill="' + Y + '"/>' +
+    '<path d="M80 38L97 46" stroke="' + R + '" stroke-width="8" stroke-linecap="round"/><circle cx="100" cy="46" r="4" fill="' + C + '"/>' +
+    '<g class="wave"><path d="M58 36L46 22" stroke="' + R + '" stroke-width="8" stroke-linecap="round"/><circle cx="43" cy="18" r="4.200" fill="' + C + '"/></g>' +
+    '<circle cx="71" cy="20" r="9.500" fill="#f0bd97"/><path d="M60 19Q59 37 72 39Q84 36 82 23Q76 27 71 25Q64 25 60 19z" fill="' + C + '"/><circle cx="81.500" cy="20.500" r="2.300" fill="#e59a78"/><circle cx="75.500" cy="17.500" r="1.300" fill="#17140f"/>' +
+    '<path d="M60 13Q62 -1 74 0Q66 -6 54 -1Q46 3 47 12Q54 4 60 13z" fill="' + R + '"/><path d="M60 13Q63 1 73 2Q82 5 82 13z" fill="' + R + '"/><path d="M59 13.500H83" stroke="' + C + '" stroke-width="5" stroke-linecap="round"/><circle cx="47" cy="13" r="4" fill="' + C + '"/>' +
+    '<path d="M36 78L32 98M86 78L90 98" stroke="' + GOLD + '" stroke-width="3.500"/><path d="M10 98H102Q121 97 121 80" fill="none" stroke="' + GOLD + '" stroke-width="4.500" stroke-linecap="round"/>' +
+    '<path d="M12 34Q0 36 5 52Q11 80 34 81H88Q112 79 117 56Q119 43 109 42Q102 43 104 51Q103 60 90 60H50Q34 59 30 46Q26 33 12 34z" fill="#c81414"/><path d="M13 39Q7 41 10 52Q16 75 36 76H87Q106 74 112 55" fill="none" stroke="' + Y + '" stroke-width="2.600" stroke-linecap="round"/><circle cx="60" cy="69" r="3" fill="' + Y + '"/><circle cx="76" cy="69" r="3" fill="' + Y + '"/><circle cx="44" cy="68" r="3" fill="' + Y + '"/></svg>';
+  }
+  const WAIT = 300, LIGHT = 1050, FLY = [1650, 2900], ALL = 4600;    // ms: the loading screen fades; the light starts; Santa starts, and how long he flies; the end
+  let timers = [], box = null, runs = [], watch = null;
+  function end() { timers.forEach(clearTimeout); timers = []; if (watch) watch.disconnect(); watch = null; if (box) box.remove(); box = null; runs.forEach(a => a.cancel()); runs = []; }
+  function opening() {
+    const land = document.getElementById('landing'), star = document.querySelector('.xp-tap.star');
+    if (!on() || calm || box || !star || !star.animate || document.hidden || land.classList.contains('hidden') || window.scrollY > 4) return;
+    if (!SEASON_PREVIEW) {
+      if (/[?&](ref|rebook|fu)=/.test(location.search)) return;    // a link from an email: straight to it
+      try { if (sessionStorage.getItem(SEEN)) return; sessionStorage.setItem(SEEN, '1'); } catch (e) { return; }
+    }
+    const q = star.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+    box = document.createElement('div'); box.id = 'xo'; box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = '--sx:' + (q.left + q.width / 2) + 'px;--sy:' + (q.top + q.height * .42) + 'px;--t:' + LIGHT + 'ms';
+    box.innerHTML = '<div class="xo-dark"></div><div class="xs">' + sleigh() + '</div>';
+    box.addEventListener('pointerdown', end);                      // a tap skips it
+    document.body.appendChild(box);
+    watch = new MutationObserver(() => { if (land.classList.contains('hidden')) end(); }); watch.observe(land, { attributes: true, attributeFilter: ['class'] });
+    const s = box.querySelector('.xs'), w = s.offsetWidth, h = w * .32, at = (x, y, r) => ({ transform: 'translate(' + x + 'px,' + y + 'px) rotate(' + r + 'deg)' });
+    runs.push(s.animate([at(-w - 20, vh * .7 - h * .5, -4), at(vw * .5 - w * .5, vh * .46 - h * .5, -11), at(vw + w * .45, vh * .1 - h * .5, -15)], { delay: FLY[0], duration: FLY[1], fill: 'both', easing: 'linear' }));
+    const drop = (g, delay) => runs.push(g.animate([{ transform: 'translateY(-110px)' }, { transform: 'translateY(7px)', offset: .7 }, { transform: 'translateY(0)' }], { duration: 600, delay: delay, easing: 'ease-out', fill: 'backwards' }));
+    drop(star, WAIT);
+    document.querySelectorAll('.sn-top .xp-tap:not(.star)').forEach((g, i) => drop(g, LIGHT + i * 90));
+    const me = box; timers.push(setTimeout(() => me.classList.add('free'), LIGHT + 800));     // the page can be used as soon as it is lit
+    timers.push(setTimeout(end, ALL));
+  }
+  return { start: start, opening: opening, booked: () => { if (on() && !calm && snow) setTimeout(() => burst(W / 2, H * .3, 30), 250); } };
+})();
 /** The Owner's Preview link (?theme=christmas): the saved theme, also while it is switched off. */
 if (SEASON_PREVIEW && SEASONS[SEASON_PREVIEW]) google.script.run.withSuccessHandler(t => {
   applySeason(t);
   const b = document.createElement('div'); b.className = 'sn-preview'; b.textContent = 'Preview of this theme. Only people with this link see it like this.';
   document.body.appendChild(b);
+  if (pageReady.done) CHRISTMAS.opening();
 }).getSeasonTheme(SEASON_PREVIEW);
 
 function applyBoot(b, fromCache) {
@@ -1706,6 +1868,7 @@ function pageReady() {
     if (pageReady.done) return; pageReady.done = true;
     try { window.top.postMessage({ zelApp: 'ready' }, '*'); } catch (e) { /* not framed */ }
     const ov = document.getElementById('ldOv'); clearInterval(window.LD_TICK);
+    CHRISTMAS.opening();
     if (ov) { ov.classList.add('gone'); setTimeout(() => ov.remove(), 500); }
   };
   const wait = () => { if (!logo || logo.complete || Date.now() - t0 > 3000) go(); else setTimeout(wait, 100); };
@@ -3116,7 +3279,7 @@ function handleBookingResult(res) {
     return;
   }
   if (res.success) {
-    playSuccess();
+    playSuccess(); CHRISTMAS.booked();
     const wasCompanion = companion;
     if (!wasCompanion) saveRememberedClient(document.getElementById('clientName').value.trim(), document.getElementById('clientPhone').value.trim(), document.getElementById('clientEmail').value.trim());
     // what "Book for someone else at the same time" needs: always the first person's details and reference

@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.24-season-openings">
+  <meta name="zel-build" content="2026.12.24-lovebirds-ghosts">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -634,7 +634,7 @@
     .zf .seg{ animation:zSeg .62s ease-in-out infinite alternate; } @keyframes zSeg{ from{ transform:translateY(-15px); } to{ transform:translateY(15px); } }
     .zf .flap{ transform-box:fill-box; transform-origin:100% 60%; animation:zFlap .2s ease-in-out infinite alternate; } .zf .flap.r{ transform-origin:0 60%; }
     @keyframes zFlap{ from{ transform:scaleX(1); } to{ transform:scaleX(.35); } }
-    .zf .bat{ animation:zBat .17s ease-in-out infinite alternate; } @keyframes zBat{ from{ transform:scaleX(1); } to{ transform:scaleX(.6); } }
+    .zf .zfl{ transform-box:fill-box; transform-origin:60% 95%; animation:zFl .16s ease-in-out infinite alternate; } @keyframes zFl{ from{ transform:rotate(-14deg) scaleY(1); } to{ transform:rotate(-34deg) scaleY(.35); } }
     .zf .wheel{ transform-box:fill-box; transform-origin:center; animation:zWheel .6s linear infinite; } @keyframes zWheel{ to{ transform:rotate(360deg); } }
     .zf .wave{ transform-box:fill-box; transform-origin:85% 100%; animation:zWave .34s ease-in-out infinite alternate; } @keyframes zWave{ from{ transform:rotate(-14deg); } to{ transform:rotate(14deg); } }
     .zf .puff{ transform-box:fill-box; transform-origin:center; animation:zPuff .8s ease-out infinite; } @keyframes zPuff{ from{ transform:scale(.3); opacity:.9; } to{ transform:translate(-34px,-16px) scale(1.5); opacity:0; } }
@@ -1872,12 +1872,8 @@ const OPENINGS = (function () {
       ci(14, -14, 8, C) + ci(16.5, -13, 4, K) + line('M4 -25Q16 -28 25 -19', Y, 4) + ci(58, -9, 2.4, '#7d0c0c') + line('M60 -2Q82 6 76 28M52 2Q64 20 54 34', Y, 2.6) + '</g></g>' +
       '<g class="seg" style="animation-delay:-3.2s">' + ci(502, 74, 22, 'rgba(254,236,2,.25)') + ci(502, 74, 12, Y, 'stroke="' + C + '" stroke-width="2"') + '</g>');
   })();
-  var cupid = svg('0 0 160 140', '<g class="bob"><g class="flap">' + p('M62 66Q40 28 12 32Q16 44 26 48Q14 52 20 63Q30 66 36 65Q32 76 42 80Q56 80 62 72z', C, 'stroke="#d8cfc2"') + '</g>' +
-    limb('M68 98L50 112L34 107', SKIN, 10) + limb('M84 100L70 118L54 121', SKIN, 10) + p('M62 62Q80 54 95 62Q102 82 101 100Q78 112 56 100Q58 78 62 62z', C, 'stroke="#d8cfc2"') + line('M63 64Q82 80 100 88', Y, 5) +
-    line('M122 34Q146 66 122 98', R, 5) + '<g class="str">' + line('M122 34L103 67L122 98', C, 1.6) + line('M103 67H150', '#e8c98e', 3) + p('M0 5C-8 -1 -5 -6 -2 -5Q0 -5 0 -3Q0 -5 2 -5C5 -6 8 -1 0 5z', R, 'transform="translate(152 67) rotate(-90) scale(1.5)"') + '</g>' +
-    limb('M90 70L122 67', SKIN) + limb('M80 70L92 80L104 69', SKIN) + ci(79, 40, 19, SKIN) + [[62, 34, 9], [66, 24, 10], [78, 19, 10], [90, 24, 8], [60, 45, 7]].map(function (h) { return ci(h[0], h[1], h[2], '#c98a3a'); }).join('') +
-    ci(88, 39, 2.2, K) + ci(90, 47, 3.6, '#ef9a86') + line('M88 51Q92 54 95 50', '#8a4a34', 1.8) + '</g>');
-  var arrow = svg('0 0 60 20', line('M4 10H48', '#e8c98e', 3.4) + line('M4 10l-4 -6M4 10l-4 6M11 10l-4 -6M11 10l-4 6', R, 2.4) + p('M0 6C-9 -1 -6 -7 -2 -6Q0 -6 0 -4Q0 -6 2 -6C6 -7 9 -1 0 6z', R, 'transform="translate(52 10) rotate(-90) scale(1.4)"'));
+  const bigHeart = s => at(0, 0, s, S.heart(Y)) + at(0, -.15 * s, s * .82, S.heart(R));     // red with the yellow edge
+  const bird = (c, c2) => `<g class="bob">${p('M-24 4Q-40 2 -50 12Q-40 14 -44 22Q-30 20 -20 12z', c2)}${p('M-26 6Q-22 -14 2 -14Q8 -30 22 -28Q36 -26 34 -12Q34 14 6 18Q-20 20 -26 6z', c)}${p('M34 -19L45 -14L34 -10z', '#e07a1f')}${ci(25, -18, 2.6, K)}${ci(22, -11, 3.2, '#ef9a86')}${p('M2 18Q24 16 32 -4Q20 6 0 6z', C, 'opacity=".7"')}<g class="zfl">${p('M-10 0Q-26 -34 -8 -42Q8 -26 10 -2Q0 6 -10 0z', c2)}</g></g>`;
   var surf = svg('0 0 400 220', p('M0 220V146Q56 138 108 104Q168 58 238 62Q292 66 306 106Q280 84 254 98Q236 124 274 152Q322 178 400 176V220z', '#2f9c98') + p('M0 220V176Q70 168 128 138Q180 108 222 116Q236 150 280 172Q330 190 400 190V220z', '#247f7c') +
     line('M0 146Q56 138 108 104Q168 58 238 62Q292 66 306 106', C, 8) + [[306, 108, 9], [296, 96, 10], [282, 88, 8], [262, 94, 8], [318, 122, 5], [326, 104, 4], [312, 136, 4]].map(function (f) { return ci(f[0], f[1], f[2], C); }).join('') + line('M30 176Q84 164 126 140M150 128Q186 108 214 118M300 186Q340 196 386 192', '#8fd3cf', 4) +
     '<g transform="translate(170 72) rotate(-20)"><g class="bob"><ellipse cy="4" rx="58" ry="7" fill="' + Y + '" stroke="' + G + '"/>' + line('M-50 4H50', R, 3) + limb('M-16 -1L-20 -18L-4 -28', '#c98a5e', 9) + limb('M22 -1L16 -20L0 -28', '#c98a5e', 9) + p('M-12 -38H10L16 -20L6 -16L0 -24L-8 -16L-16 -22z', R) +
@@ -1891,11 +1887,8 @@ const OPENINGS = (function () {
       line('M182 76L192 42', G, 4) + p('M185 74L194 46L198 48L190 76z', 'rgba(255,255,255,.45)') + p('M10 104Q8 80 34 76L100 74Q108 88 128 88L166 78L228 80Q250 84 250 110L244 116H16z', R) + line('M22 92H100M172 90H236', Y, 3) + p('M96 76Q104 60 112 78Q112 86 104 84z', '#7a1010') +
       p('M30 116A32 32 0 0 1 94 116z', '#a30d0d') + p('M176 116A32 32 0 0 1 240 116z', '#a30d0d') + line('M94 117H176', G, 5) + ci(249, 92, 8, Y, 'stroke="' + G + '" stroke-width="2.5"') + '</g>' + wheel(62) + wheel(208));
   })();
-  var witch = svg('0 -34 230 150', '<g class="bob">' + p('M52 86Q24 70 2 76L10 84L0 90L10 95L2 104Q28 108 54 96z', '#e8b74a', 'stroke="#a87c1f"') + line('M44 91L214 74', '#8a5a34', 6) + line('M50 84V97M56 83V96', R, 4) +
-    p('M110 24Q84 30 76 58Q94 58 112 46z', '#e07a1f') + p('M100 66Q72 72 50 62Q62 92 100 92Q126 96 140 84Q140 52 122 46Q104 48 100 66z', R) + p('M112 50Q84 50 66 34Q70 66 104 74z', '#8d0f0f') + limb('M130 86L148 104', C, 8) + line('M134 90l5 -5M141 97l5 -5', K, 3) + p('M144 100L154 110L168 108Q166 116 150 118L140 108z', K, 'stroke="#6d645a"') +
-    limb('M120 56L138 74L156 80', R, 9) + ci(159, 79, 4.8, '#b9cf8a') + p('M108 30Q108 18 122 18Q136 18 136 28L148 34L136 37Q136 48 124 47Q110 46 108 30z', '#b9cf8a') + ci(129, 28, 2.2, K) + line('M126 40Q132 43 136 39', K, 1.8) + ci(142, 33, 1.3, '#6b8a3a') +
-    p('M100 16Q110 6 104 -14Q98 -24 80 -24Q100 -38 116 -22Q132 -4 140 14z', R) + p('M101 13Q120 16 139 9L141 16H99z', Y) + '<ellipse cx="121" cy="17" rx="32" ry="5" fill="' + R + '" transform="rotate(-3 121 17)"/></g>');
-  function bat(c) { return svg('-22 -12 44 24', '<g class="bat">' + S.bat(c) + '</g>'); }
+  const oval = (x, y, rx, ry, fill) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}"/>`;
+  const ghost = boo => svg('-10 0 120 130', `<g class="bob">${p('M12 112V52Q12 8 50 8Q88 8 88 52V112Q78 100 69 112Q59 122 50 110Q41 122 31 112Q22 100 12 112z', C, 'stroke="#d8cfc2"')}${p('M12 62Q-6 58 -4 76Q4 82 14 76zM88 62Q106 58 104 76Q96 82 86 76z', C)}${oval(37, 46, 5.5, 8, K)}${oval(63, 46, 5.5, 8, K)}${ci(39, 43, 2, C)}${ci(65, 43, 2, C)}${boo ? oval(50, 68, 8, 11, K) + oval(50, 73, 5, 5, R) : line('M40 62Q50 72 60 62', K, 3)}${oval(26, 60, 6, 4, PINK)}${oval(74, 60, 6, 4, PINK)}</g>`);
 
   // ---- the decorations at the top, in parts that can be touched: act = what a part does ----
   function part(x, y, r, inner, act, ox, oy) { return '<g class="xp-tap' + (act === 'main' || act === 'mainspin' ? ' main' : '') + '" data-act="' + (act === 'main' ? 'xp-beat' : act === 'mainspin' ? 'xp-spin' : act) + '" style="transform-origin:' + (ox == null ? x : ox) + 'px ' + (oy == null ? y : oy) + 'px">' + inner + '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="transparent"/></g>'; }
@@ -1960,13 +1953,12 @@ const OPENINGS = (function () {
       [].forEach.call(parts(), function (g, i) { anim(g, [{ opacity: .12 }, { opacity: 1, offset: .5 }, { opacity: .75, offset: .7 }, { opacity: 1 }], [250, 950, 600][i], 420); });
       var w = Math.min(820, W * 1.25), d = add(dragon, 'zf', w), h = w * .33; anim(d, [mv(-w - 10, H * .62 - h / 2, 4), mv(W * .5 - w * .5, H * .42 - h / 2, -7), mv(W + 20, H * .3 - h / 2, 2)], 1950, 3300, 'linear');
     } },
-    valentines: { light: 1620, at: [150, 53], all: 4300, run: function (W, H, fx, fy) {
-      var main = parts('.main')[0]; dropIn(parts(':not(.main).xp-tap'), 1700); anim(main, [{ opacity: 0 }, { opacity: .3 }], 100, 400);
-      var w = Math.min(230, W * .46), h = w * .875, x = Math.max(8, W * .3 - w * .6), y = Math.max(fy + 90, H * .42), d = add(cupid, 'zf', w);
-      anim(d, [mv(-w - 10, y + 60, 6), Object.assign(mv(x, y, -28), { offset: .27, easing: 'linear' }), Object.assign(mv(x + 8, y - 6, -24), { offset: .5, easing: 'ease-in' }), mv(W + w * .3, H * .08, -14)], 150, 3700);
-      var bx = x + w * .68, by = y + h * .34, a = Math.atan2(fy - by, fx - bx), aw = w * .4, ar = add(arrow, 'zf', aw); ar.style.transformOrigin = '50% 50%';
-      anim(ar, [mv(bx - aw / 2, by - aw / 6, a * 57.3), mv(fx - Math.cos(a) * aw * .4 - aw / 2, fy - Math.sin(a) * aw * .4 - aw / 6, a * 57.3)], 1320, 300, 'linear'); anim(ar, [{ opacity: 0 }, { opacity: 1, offset: .02 }, { opacity: 1, offset: .92 }, { opacity: 0 }], 1310, 480, 'linear'); anim(d.querySelector('.str'), [{ opacity: 1 }, { opacity: 0 }], 1310, 30);
-      anim(main, [{ opacity: .3, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.3)', offset: .3 }, { opacity: 1, transform: 'scale(.95)', offset: .6 }, { opacity: 1, transform: 'scale(1)' }], 1600, 600); later(1620, function () { burst(fx, fy, 20, SEASON.bits); });
+    valentines: { light: 1750, at: [150, 53], all: 4800, run: function (W, H, fx, fy) {      // two lovebirds hang the heart up, cross and fly off
+      const u = X.top.offsetWidth / 300, w = 300 * u, x = fx - 150 * u, y = fy - 118 * u, far = W / u, low = H * .4 / u;
+      const d = add(svg('0 0 300 200', `<g class="cg">${line('M101 108Q126 124 150 100Q174 124 199 108', Y, 2)}<g transform="translate(150 118)">${bigHeart(3.3)}</g></g><g class="b1"><g transform="translate(58 122)">${bird(R, '#a30d0d')}</g></g><g class="b2"><g transform="translate(242 122) scale(-1 1)">${bird(Y, '#d9a514')}</g></g>`), 'zf', w);
+      anim(d, [mv(-w - 20, H * .62, 4), mv(x - W * .3, H * .36, -8), mv(x, y, 0)], 50, 1650); anim(d.querySelector('.cg'), [{ opacity: 1 }, { opacity: 0 }], 1760, 50);
+      anim(parts('.main')[0], [{ opacity: 0, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.3)', offset: .3 }, { opacity: 1, transform: 'scale(.95)', offset: .6 }, { opacity: 1, transform: 'scale(1)' }], 1720, 600); dropIn(parts(':not(.main).xp-tap'), 1820); later(1750, () => burst(fx, fy, 16, SEASON.bits));
+      [['.b1', 1], ['.b2', -1]].forEach((b, i) => anim(d.querySelector(b[0]), [{ transform: 'translate(0,0)' }, { transform: `translate(${-b[1] * 6}px,14px)`, offset: .12 }, { transform: `translate(${b[1] * 60}px,${low * (.8 + i * .25)}px)`, offset: .5 }, { transform: `translate(${b[1] * (far / 2 + 210)}px,${low * (.35 + i * .2)}px)` }], 1950, 2700, 'ease-in-out'));
     } },
     summer: { light: 1250, at: [150, 70], all: 5000, run: function (W, H, fx, fy) {
       var main = parts('.main')[0], q = X.top.getBoundingClientRect(), w = q.width * 116 / 300, sun = add(svg('-58 -58 116 116', ci(0, 0, 32, Y) + S.spin(24, 15, function (i) { return line('M42 0H' + (i % 2 ? 52 : 58), Y, 3); })), 'zf', w), cy = q.top + q.height * 78 / 104;
@@ -1985,10 +1977,15 @@ const OPENINGS = (function () {
       anim(main, [{ opacity: 0, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.28)', offset: .35 }, { opacity: 1, transform: 'scale(1)' }], 1000, 420); anim(t, [{ opacity: 1 }, { opacity: 0 }], 1150, 40);
       var w = Math.min(460, W * .8), h = w * .54, d = add(car, 'zf', w), y = H * .66 - h * .5; anim(d, [mv(-w - 40, y), mv(W * .42 - w * .5, y), mv(W * .58 - w * .5, y), mv(W + 50, y)], 1800, 3150, 'linear');
     } },
-    halloween: { light: 1350, at: [150, 58], all: 4900, run: function (W, H) {
-      dropIn(parts(':not(.main).xp-tap'), 1400); anim(parts('.main')[0], [{ opacity: 0 }, { opacity: .8, offset: .2 }, { opacity: .15, offset: .3 }, { opacity: .9, offset: .5 }, { opacity: .3, offset: .62 }, { opacity: 1 }], 250, 1000, 'linear');
-      var w = Math.min(460, W * .8), d = add(witch, 'zf', w), h = w * .65; anim(d, [mv(-w - 20, H * .7 - h / 2, -4), mv(W * .5 - w * .5, H * .44 - h / 2, -11), mv(W + 30, H * .16 - h / 2, -16)], 1850, 2900, 'linear');
-      [[.16, .6, .3, 1750, R], [.12, .36, .5, 2000, C], [.14, .8, .24, 2250, R], [.1, .5, .66, 2150, C]].forEach(function (b) { var bw = Math.min(110, W * b[0] * 1.2), k = add(bat(b[4]), 'zf', bw), y0 = H * b[1], y1 = H * b[2]; anim(k, [mv(-bw - 10, y0), mv(W * .3, (y0 + y1) / 2 - 40, -10), mv(W * .6, (y0 + y1) / 2 + 30, 10), mv(W + 10, y1)], b[3], 2550, 'linear'); });
+    halloween: { light: 1300, at: [150, 58], all: 4800, run: function (W, H) {              // a ghost says boo and three little ones float up
+      const w = Math.min(230, W * .46), x = W / 2 - w / 2, y = H * .5 - w * .6, d = add(ghost(true), 'zf', w), tx = W / 2 - w * .55;
+      X.box.style.setProperty('--sx', W / 2 + 'px'); X.box.style.setProperty('--sy', y + w * .6 + 'px');       // the light comes from the ghost
+      anim(d, [{ ...mv(x, y + 60, 0, .3), opacity: 0 }, { ...mv(x, y + 10, 0, .7), opacity: .55, offset: .55 }, { ...mv(x, y, 0, 1.15), opacity: 1, offset: .85 }, { ...mv(x, y, 0, 1), opacity: 1 }], 100, 1250);
+      anim(d, [mv(x, y), mv(x - W * .06, y - 20, -8), mv(W * .7, H * .2, 12), mv(W + 40, -w * .4, 18)], 2350, 2200, 'ease-in');
+      const t = add(svg('0 0 200 70', `<text x="100" y="54" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="62" fill="${Y}" stroke="${K}" stroke-width="1.5">Boo!</text>`), 'zf', w * 1.1);
+      anim(t, [{ ...mv(tx, y - w * .3, -6, .2), opacity: 0 }, { ...mv(tx, y - w * .42, -6, 1.15), opacity: 1, offset: .2 }, { ...mv(tx, y - w * .42, -6, 1), opacity: 1, offset: .8 }, { ...mv(tx, y - w * .5, -6, 1), opacity: 0 }], 1200, 1500);
+      anim(parts('.main')[0], [{ opacity: 0 }, { opacity: .8, offset: .2 }, { opacity: .2, offset: .35 }, { opacity: .9, offset: .5 }, { opacity: .4, offset: .65 }, { opacity: 1 }], 1350, 600, 'linear'); dropIn(parts(':not(.main).xp-tap'), 1400);
+      [[.05, .26, 1900], [.74, .2, 2200], [.4, .16, 2500]].forEach((g, i) => { const z = Math.min(120, W * g[1]); anim(add(ghost(i === 1), 'zf', z), [mv(W * g[0], H + 20, -6), mv(W * g[0] + 24, H * .6, 8), mv(W * g[0] - 14, H * .28, -8), mv(W * g[0] + 20, -z * 1.4, 6)], g[2], 2250, 'linear'); });
     } }
   };
   function end() { if (!X) return; X.watch.disconnect(); X.timers.forEach(clearTimeout); X.box.remove(); X.runs.forEach(function (a) { a.cancel(); }); var t = document.querySelector('.sn-top'); if (t) t.style.visibility = ''; document.querySelectorAll('.zb').forEach(function (b) { b.remove(); }); X = null; }

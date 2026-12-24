@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.24-lovebirds-ghosts">
+  <meta name="zel-build" content="2026.12.24-openings-no-skip">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -606,7 +606,7 @@
     body.sn-play .sn-lights circle{ transform-box:fill-box; transform-origin:center; transition:transform .2s ease; }
     body.sn-play .sn-lights circle.near{ transform:scale(1.3); filter:drop-shadow(0 0 4px rgba(254,236,2,.8)); }
     @property --xr{ syntax:'<length>'; inherits:false; initial-value:0px; }
-    #xo{ position:fixed; inset:0; z-index:9000; overflow:hidden; cursor:pointer; }
+    #xo{ position:fixed; inset:0; z-index:9000; overflow:hidden; touch-action:none; }
     #xo.free{ pointer-events:none; }
     .xo-dark{ position:absolute; inset:0; background:radial-gradient(circle at var(--sx) var(--sy), transparent var(--xr), #0d0b09 calc(var(--xr) + 130px)); animation:xoLight 1.1s var(--t) cubic-bezier(.5,0,.8,.6) both, xoOut .3s calc(var(--t) + .75s) both; }
     @keyframes xoLight{ from{ --xr:26px; } to{ --xr:1500px; } } @keyframes xoOut{ to{ opacity:0; } }
@@ -1715,6 +1715,10 @@ function applySeason(t) {
   if (s && s.play) CHRISTMAS.start();
   refreshDealTile();
 }
+/** An opening can't be skipped: while it is dark, taps and scrolling do nothing; once the page is lit it can be used and the character flies on.
+ * It counts as seen when it has finished, so a refresh halfway starts it again. */
+function holdPage(box) { ['wheel', 'touchmove'].forEach(n => box.addEventListener(n, e => e.preventDefault(), { passive: false })); }
+function openingSeen(key) { try { sessionStorage.setItem(key, '1'); } catch (e) { /* no storage */ } }
 /** What makes the Christmas theme playful: nothing here runs in the other seasons (see OPENINGS) or without a theme, and phones set to "reduce motion" get none of it. */
 const CHRISTMAS = (function () {
   const R = '#e21414', Y = '#feec02', C = '#fffdf7', GOLD = '#d9a514', SEEN = 'zelSantaSeen';
@@ -1822,29 +1826,28 @@ const CHRISTMAS = (function () {
     '<path d="M12 34Q0 36 5 52Q11 80 34 81H88Q112 79 117 56Q119 43 109 42Q102 43 104 51Q103 60 90 60H50Q34 59 30 46Q26 33 12 34z" fill="#c81414"/><path d="M13 39Q7 41 10 52Q16 75 36 76H87Q106 74 112 55" fill="none" stroke="' + Y + '" stroke-width="2.600" stroke-linecap="round"/><circle cx="60" cy="69" r="3" fill="' + Y + '"/><circle cx="76" cy="69" r="3" fill="' + Y + '"/><circle cx="44" cy="68" r="3" fill="' + Y + '"/></svg>';
   }
   const WAIT = 300, LIGHT = 1050, FLY = [1650, 2900], ALL = 4600;    // ms: the loading screen fades; the light starts; Santa starts, and how long he flies; the end
-  let timers = [], box = null, runs = [], watch = null;
-  function end() { timers.forEach(clearTimeout); timers = []; if (watch) watch.disconnect(); watch = null; if (box) box.remove(); box = null; runs.forEach(a => a.cancel()); runs = []; }
+  let timers = [], box = null, runs = [];
+  function end() { timers.forEach(clearTimeout); timers = []; if (box) box.remove(); box = null; runs.forEach(a => a.cancel()); runs = []; }
   function opening() {
     const land = document.getElementById('landing'), star = document.querySelector('.xp-tap.star');
     if (!on() || calm || box || !star || !star.animate || document.hidden || land.classList.contains('hidden') || window.scrollY > 4) return;
     if (!SEASON_PREVIEW) {
       if (/[?&](ref|rebook|fu)=/.test(location.search)) return;    // a link from an email: straight to it
-      try { if (sessionStorage.getItem(SEEN)) return; sessionStorage.setItem(SEEN, '1'); } catch (e) { return; }
+      try { if (sessionStorage.getItem(SEEN)) return; } catch (e) { return; }
     }
     const q = star.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
     box = document.createElement('div'); box.id = 'xo'; box.setAttribute('aria-hidden', 'true');
     box.style.cssText = '--sx:' + (q.left + q.width / 2) + 'px;--sy:' + (q.top + q.height * .42) + 'px;--t:' + LIGHT + 'ms';
     box.innerHTML = '<div class="xo-dark"></div><div class="xs">' + sleigh() + '</div>';
-    box.addEventListener('pointerdown', end);                      // a tap skips it
+    holdPage(box);
     document.body.appendChild(box);
-    watch = new MutationObserver(() => { if (land.classList.contains('hidden')) end(); }); watch.observe(land, { attributes: true, attributeFilter: ['class'] });
     const s = box.querySelector('.xs'), w = s.offsetWidth, h = w * .32, at = (x, y, r) => ({ transform: 'translate(' + x + 'px,' + y + 'px) rotate(' + r + 'deg)' });
     runs.push(s.animate([at(-w - 20, vh * .7 - h * .5, -4), at(vw * .5 - w * .5, vh * .46 - h * .5, -11), at(vw + w * .45, vh * .1 - h * .5, -15)], { delay: FLY[0], duration: FLY[1], fill: 'both', easing: 'linear' }));
     const drop = (g, delay) => runs.push(g.animate([{ transform: 'translateY(-110px)' }, { transform: 'translateY(7px)', offset: .7 }, { transform: 'translateY(0)' }], { duration: 600, delay: delay, easing: 'ease-out', fill: 'backwards' }));
     drop(star, WAIT);
     document.querySelectorAll('.sn-top .xp-tap:not(.star)').forEach((g, i) => drop(g, LIGHT + i * 90));
     const me = box; timers.push(setTimeout(() => me.classList.add('free'), LIGHT + 800));     // the page can be used as soon as it is lit
-    timers.push(setTimeout(end, ALL));
+    timers.push(setTimeout(() => { openingSeen(SEEN); end(); }, ALL));
   }
   return { start: start, opening: opening, booked: () => { if (on() && !calm && snow) setTimeout(() => burst(W / 2, H * .3, 30), 250); } };
 })();
@@ -1994,19 +1997,19 @@ const OPENINGS = (function () {
     if (!on() || !O || calm || X || !real || !real.animate || document.hidden || land.classList.contains('hidden') || window.scrollY > 4) return;
     if (!SEASON_PREVIEW) {
       if (/[?&](ref|rebook|fu)=/.test(location.search)) return;    // a link from an email: straight to it
-      try { if (sessionStorage.getItem('zelSeen_' + id)) return; sessionStorage.setItem('zelSeen_' + id, '1'); } catch (e) { return; }
+      try { if (sessionStorage.getItem('zelSeen_' + id)) return; } catch (e) { return; }
     }
     const q = real.getBoundingClientRect(), fx = q.left + q.width * O.at[0] / 300, fy = q.top + q.height * O.at[1] / 104, box = document.createElement('div');
-    X = { runs: [], timers: [], box: box, watch: new MutationObserver(() => { if (land.classList.contains('hidden')) end(); }) };
+    X = { runs: [], timers: [], box: box, watch: new MutationObserver(() => { X.top.style.display = land.classList.contains('hidden') ? 'none' : ''; }) };   // the decorations belong to the home page; the character flies on over the booking
     X.watch.observe(land, { attributes: true, attributeFilter: ['class'] });
     box.id = 'xo'; box.className = 'zo'; box.setAttribute('aria-hidden', 'true');
     box.style.cssText = '--sx:' + fx + 'px;--sy:' + fy + 'px;--t:' + (O.light + WAIT) + 'ms'; box.innerHTML = '<div class="xo-dark"></div>'; document.body.appendChild(box);
     X.top = add(SEASON.top.replace('sn-top sn-el', ''), 'zc'); X.top.style.cssText = 'left:' + q.left + 'px;top:' + q.top + 'px;width:' + q.width + 'px'; real.style.visibility = 'hidden';   // a copy above the dark; the real one comes back at the end
     [].forEach.call(X.top.querySelector('svg').children, c => { if (!c.classList.contains('xp-tap')) anim(c, [{ opacity: 0 }, { opacity: 1 }], O.light, 500); });
-    box.addEventListener('pointerdown', end);                      // a tap skips it
+    holdPage(box);
     O.run(innerWidth, innerHeight, fx, fy);
     later(O.light + 800, () => box.classList.add('free'));         // the page can be used as soon as it is lit
-    later(O.all, end);
+    later(O.all, () => { openingSeen('zelSeen_' + id); end(); });
   }
   addEventListener('scroll', () => { if (X) X.top.style.transform = 'translateY(' + -window.scrollY + 'px)'; }, { passive: true });
   return { opening: opening, end: end };

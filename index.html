@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.24-openings-no-skip">
+  <meta name="zel-build" content="2026.12.25-season-ticket">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -639,6 +639,18 @@
     .zf .wave{ transform-box:fill-box; transform-origin:85% 100%; animation:zWave .34s ease-in-out infinite alternate; } @keyframes zWave{ from{ transform:rotate(-14deg); } to{ transform:rotate(14deg); } }
     .zf .puff{ transform-box:fill-box; transform-origin:center; animation:zPuff .8s ease-out infinite; } @keyframes zPuff{ from{ transform:scale(.3); opacity:.9; } to{ transform:translate(-34px,-16px) scale(1.5); opacity:0; } }
     .zb{ position:fixed; left:0; top:0; z-index:9001; pointer-events:none; } .zb svg{ display:block; width:100%; height:100%; }
+    /* after booking, while a theme is on (THANKS): the season's picture on top of a ticket with the booking */
+    .ty{ border:1px solid var(--bline); border-radius:16px; overflow:hidden; background:#fff; margin-bottom:12px; box-shadow:0 3px 14px rgba(60,40,20,.12); }
+    .ty-pic{ background:#17140f; overflow:hidden; } .ty-stage{ position:relative; max-width:440px; margin:0 auto; aspect-ratio:360/200; }
+    .ty-e{ position:absolute; will-change:auto; } .ty-e > svg{ display:block; width:100%; overflow:visible; }
+    .ty-e.p{ transform-origin:50% 30%; animation:tyP .55s cubic-bezier(.34,1.5,.64,1) .1s both; } .ty-e.p.a{ transform-origin:20% 30%; animation-delay:.25s; } .ty-e.p.b{ transform-origin:80% 30%; animation-delay:.45s; } .ty-e.p.c{ transform-origin:50% 80%; animation-delay:.65s; }
+    .ty-e.l{ animation:tyL 1.1s cubic-bezier(.2,.7,.3,1) .15s both; } .ty-e.r{ animation:tyR 1.1s cubic-bezier(.2,.7,.3,1) .3s both; } .ty-e.u{ animation:tyU .7s cubic-bezier(.3,1.3,.6,1) .2s both; } .ty-e.late{ animation-delay:.8s; }
+    @keyframes tyP{ from{ transform:scale(.2); opacity:0; } } @keyframes tyL{ from{ transform:translateX(-380px); } } @keyframes tyR{ from{ transform:translateX(380px); } } @keyframes tyU{ from{ transform:translateY(150px); } }
+    .ty .seg{ animation-name:tySeg; } @keyframes tySeg{ from{ transform:translateY(-6px); } to{ transform:translateY(6px); } }
+    .ty-g{ background:#e21414; color:#fff; text-align:center; font:600 17px/1.3 'Fraunces', Georgia, serif; padding:8px 12px; overflow-wrap:anywhere; }
+    .ty-in{ padding:16px 14px 14px; } .ty-in .bk-top{ padding:0 0 14px; }
+    .ty-cut{ position:relative; border-top:2px dashed #d9cdb8; margin:0 14px; } .ty-cut::before, .ty-cut::after{ content:''; position:absolute; top:-11px; width:20px; height:20px; border-radius:50%; background:#f3ede2; border:1px solid var(--bline); } .ty-cut::before{ left:-25px; } .ty-cut::after{ right:-25px; }
+    .ty-stub{ display:flex; align-items:center; gap:12px; padding:14px; } .ty-stub .bk-ref{ flex:1.3; } .ty-s{ flex:1; } .ty-s .sn-gifts{ max-width:130px; }
     .bundle-intro{ background:#fff6d6; border:1px solid #f1d27a; border-radius:10px; padding:10px 12px; font-size:13px; color:#6b4a00; margin:4px 0 2px; line-height:1.4; }
     .bundle-group{ display:flex; align-items:center; gap:8px; margin:16px 2px 10px; font-family:'Fraunces', Georgia, serif; font-size:15.5px; font-weight:600; color:var(--bink); }
     .bundle-group svg{ color:var(--promo); }
@@ -1849,7 +1861,7 @@ const CHRISTMAS = (function () {
     const me = box; timers.push(setTimeout(() => me.classList.add('free'), LIGHT + 800));     // the page can be used as soon as it is lit
     timers.push(setTimeout(() => { openingSeen(SEEN); end(); }, ALL));
   }
-  return { start: start, opening: opening, booked: () => { if (on() && !calm && snow) setTimeout(() => burst(W / 2, H * .3, 30), 250); } };
+  return { sleigh: sleigh, start: start, opening: opening, booked: () => { if (on() && !calm && snow) setTimeout(() => burst(W / 2, H * .3, 30), 250); } };
 })();
 /** The openings and the playful decorations of the other seasons (Christmas has its own, above). Phones set to "reduce motion" get none of it. */
 const OPENINGS = (function () {
@@ -2012,7 +2024,55 @@ const OPENINGS = (function () {
     later(O.all, () => { openingSeen('zelSeen_' + id); end(); });
   }
   addEventListener('scroll', () => { if (X) X.top.style.transform = 'translateY(' + -window.scrollY + 'px)'; }, { passive: true });
-  return { opening: opening, end: end };
+  return { opening: opening, end: end, art: { dragon: dragon, bird: bird, surf: surf, butterfly: butterfly, car: car, ghost: ghost, burst: burst } };
+})();
+/** After booking, while a theme is on: the season's character holds up "See you on February 12!" above a ticket with the booking.
+ * Every detail is there at once, only the picture moves. Without a theme the normal "You're booked" screen stays as it is. */
+const THANKS = (function () {
+  const S = SHAPES, O = OPENINGS.art, R = S.R, Y = S.Y, C = S.C, G = S.G, K = S.K, E = S.E, at = S.at, line = S.line;
+  const bird = (c, c2, turned) => `<svg viewBox="-52 -46 100 72"><g${turned ? ' transform="translate(-4 0) scale(-1 1)"' : ''}>${O.bird(c, c2)}</g></svg>`;
+  const T = (x, y, z, words, fill, more) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="${z}" fill="${fill}" ${more || ''}>${words}</text>`;
+  const edge = w => `stroke="${K}" stroke-width="${w}" paint-order="stroke"`;
+  // the picture is 360 x 200; how = how a part arrives: l, r = from the side, u = from below, p = pops up, late = after the character
+  const el = (how, x, y, w, inner) => `<div class="zf ty-e ${how}" style="left:${x / 3.6}%;top:${y / 2}%;width:${w / 3.6}%">${inner}</div>`;
+  const full = (how, inner) => el(how, 0, 0, 360, `<svg viewBox="0 0 360 200">${inner}</svg>`);
+  const plate = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${C}" stroke="${c}" stroke-width="3"/>`;
+  const bubble = (tip, see, day) => full('p late', `<path d="${tip}" fill="${C}"/><rect x="128" y="16" width="222" height="76" rx="22" fill="${C}"/>` + T(239, 46, 16, see, E) + T(239, 77, 27, day, R));
+  const SCENE = {                                                   // see = "See you on", day = "February 12!"
+    christmas: (see, day) => full('p', line('M110 0V24M250 0V24', Y, 2) + plate(78, 24, 204, 76, R) + T(180, 53, 18, see, E) + T(180, 84, 27, day, R)) + `<div class="ty-e l xs" style="left:15%;top:55%;width:70%">${CHRISTMAS.sleigh()}</div>`,
+    newyear: (see, day) => full('p a', at(62, 62, 1.5, S.burst(R, Y, 16))) + full('p b', at(300, 56, 1.3, S.burst(C, R, 16))) + full('p c', at(66, 158, .9, S.burst(Y, C, 12)) + at(296, 156, 1, S.burst(Y, C, 12))) + full('p', T(180, 90, 25, see, C, edge(5)) + T(180, 136, 44, day, Y, edge(7))),
+    lunar: (see, day) => full('p', `<rect x="72" y="18" width="216" height="74" fill="${C}"/><path d="M80 26H280V84H80z" fill="none" stroke="${G}" stroke-width="1.5"/>` + [66, 282].map(x => `<rect x="${x}" y="8" width="12" height="94" rx="5" fill="${R}"/><circle cx="${x + 6}" cy="8" r="7" fill="${Y}"/><circle cx="${x + 6}" cy="102" r="7" fill="${Y}"/>`).join('') + T(180, 49, 17, see, E) + T(180, 77, 25, day, R)) + el('l', 22, 98, 300, O.dragon),
+    valentines: (see, day) => full('p', at(180, 104, 9.6, S.heart(Y)) + at(180, 103, 9, S.heart(R)) + T(180, 74, 17, see, C) + T(180, 101, day.length > 12 ? 19 : 21, day, C)) + el('l', 0, 84, 104, bird(R, '#a30d0d')) + el('r', 256, 84, 104, bird(Y, '#d9a514', true)),
+    summer: (see, day) => full('p', `<ellipse cx="226" cy="50" rx="126" ry="40" fill="${Y}" stroke="${G}" stroke-width="2"/><ellipse cx="226" cy="50" rx="117" ry="33" fill="none" stroke="${R}" stroke-width="3"/>` + T(226, 46, 17, see, E) + T(226, 71, 25, day, R)) + full('u', `<path d="M200 176Q230 166 260 176T320 176T380 176V200H-10V190z" fill="#2f9c98"/><rect y="188" width="360" height="12" fill="#247f7c"/>`) + el('l', 0, 82, 220, O.surf),
+    mothers: (see, day) => full('u', [30, 88, 180, 272, 330].map((x, i) => line(`M${x} 200V${158 + i % 2 * 12}`, '#5f8a4c', 4) + at(x, 152 + i % 2 * 12, 1.7, S.flower([R, C, S.PINK, C, R][i]))).join('')) + full('p', plate(76, 30, 208, 84, S.PINK) + T(180, 64, 18, see, E) + T(180, 97, 27, day, R) + [[76, 32, R], [284, 32, R], [98, 24, S.PINK], [262, 24, S.PINK]].map(f => at(f[0], f[1], 1.25, S.flower(f[2]))).join('')) + el('l', 8, 62, 56, O.butterfly(R, Y)) + el('r', 298, 66, 52, O.butterfly(Y, R)) + el('r', 206, 122, 38, O.butterfly(S.PINK, R)),
+    fathers: (see, day) => full('u', `<rect y="186" width="360" height="14" fill="#3a332b"/><path d="M10 193H350" stroke="${Y}" stroke-width="2" stroke-dasharray="18 14"/>`) + bubble('M150 80L138 112L186 84z', 'Beep beep! ' + see, day) + el('l', 14, 84, 194, O.car),
+    halloween: (see, day) => full('p a', at(180, 128, .9, S.bat(R), -8) + at(330, 118, .8, S.bat(C), 10)) + bubble('M140 74L118 104L178 86z', 'Boo! ' + see, day) + full('u', at(306, 170, 1.45, S.pumpkin(C))) + el('u late', 196, 128, 54, O.ghost(false)) + el('u', 10, 54, 122, O.ghost(true))
+  };
+  /** The picture and the greeting, or '' without a theme. dateStr = '2027-02-12' (no date: "See you soon!"). */
+  function picture(dateStr) {
+    const id = seasonShown.split('|')[0], scene = SEASON && SCENE[id], d = new Date(dateStr + 'T00:00:00'), ok = !!dateStr && !isNaN(d);
+    if (!scene) return '';
+    const see = ok ? 'See you on' : 'See you', day = ok ? d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : 'soon';
+    return `<div class="ty-pic" role="img" aria-label="${see} ${day}!"><div class="ty-stage">${scene(see, day + '!')}</div></div><div class="ty-g">${esc(seasonShown.slice(id.length + 1))}</div>`;
+  }
+  function cheer(box) {                                             // a small burst from the picture (Christmas has its own)
+    if (SEASON && !SEASON.play) setTimeout(() => { const p = box.querySelector('.ty-pic'), q = p && p.getBoundingClientRect(); if (q && q.width && q.bottom > 0 && SEASON && SEASON.bits) O.burst(q.left + q.width / 2, q.top + q.height / 2, 14, SEASON.bits); }, 450);
+  }
+  /** Turns the "You're booked" screen into the ticket: the date, the services and the reference move into it, the buttons stay below. */
+  function dress(box, dateStr) {
+    const pic = picture(dateStr), top = box.querySelector('.bk-top'), rec = box.querySelector('.bk-receipt'), ref = box.querySelector('.bk-ref');
+    if (!pic || !top || !rec) return;
+    const t = document.createElement('div'); t.className = 'ty';
+    t.innerHTML = pic + '<div class="ty-in"></div>';
+    box.insertBefore(t, top); t.querySelector('.ty-in').append(top, rec);
+    if (ref) {
+      t.insertAdjacentHTML('beforeend', '<div class="ty-cut"></div><div class="ty-stub"></div>');
+      const stub = t.querySelector('.ty-stub'); stub.append(ref); stub.insertAdjacentHTML('beforeend', '<div class="ty-s">' + SEASON.gifts.replace(' sn-el', '') + '</div>');
+    }
+    const row = box.querySelector('.bk-row'); if (row && !row.children.length) row.remove();
+    cheer(box);
+  }
+  return { picture: picture, dress: dress, cheer: cheer };
 })();
 function seasonOpening() { CHRISTMAS.opening(); OPENINGS.opening(); }
 /** The Owner's Preview link (?theme=christmas): the saved theme, also while it is switched off. */
@@ -3463,7 +3523,7 @@ function handleBookingResult(res) {
     clearRescheduleState(); clearPlannerCache(); companion = null; lastBooking = null;
     savePayToken(res.bookingId, res.payment.token);
     cart = []; document.getElementById('cartBar').classList.add('hidden');
-    openPayment(res.bookingId, res.payment.token, Object.assign({ state: 'awaiting', remaining: res.payment.due, paid: 0, now: Date.now() }, res.payment), { when: longDateLabel(selectedDate) + ' · ' + to12Hour(selectedTime), branch: res.branch, referralNote: refNote });
+    openPayment(res.bookingId, res.payment.token, Object.assign({ state: 'awaiting', remaining: res.payment.due, paid: 0, now: Date.now() }, res.payment), { when: longDateLabel(selectedDate) + ' · ' + to12Hour(selectedTime), date: selectedDate, branch: res.branch, referralNote: refNote });
     return;
   }
   if (res.success) {
@@ -3521,6 +3581,7 @@ function handleBookingResult(res) {
         <div class="hint">Same branch, date and time. They get their own booking, and we'll use your phone and email.</div>
         <button type="button" class="primary" onclick="startCompanion()">Choose their services</button></div>` : ''}
       <div class="bk-note" style="margin-top:8px;">Save your booking reference and phone number. You can use them under "Manage your booking" on the home page to cancel or reschedule.</div>`;
+    THANKS.dress(box, okDate ? selectedDate : '');
     cart = [];
     document.getElementById('cartBar').classList.add('hidden');
   } else if (res.promoGone) {
@@ -3578,6 +3639,7 @@ function payRefresh() {
     if (r.state !== 'awaiting') { clearInterval(PAY.timer); }
     if (r.state !== 'check' && r.state !== 'awaiting') clearInterval(PAY.poll);
     if (was !== r.state || r.state !== 'awaiting') renderPayment();
+    if (was !== r.state && (r.state === 'received' || r.state === 'covered')) THANKS.cheer(document.getElementById('confirmContent'));
   }).resFeeStatus(PAY.ref, PAY.token);
 }
 function payStateHtml() {
@@ -3585,7 +3647,10 @@ function payStateHtml() {
   const head = '<div class="bk-ref" style="margin:0 0 6px;"><small>BOOKING REF</small><b>' + esc(PAY.ref) + '</b></div>' + (info.when ? '<div class="meta">' + esc(info.when) + (info.branch ? ' · ' + esc(info.branch) : '') + '</div>' : '') + (info.referralNote ? '<div class="ref-note">' + esc(info.referralNote) + '</div>' : '');
   if (st.state === 'check') return head + '<div class="pay-wait"><div class="big">🕑</div><h3 style="margin:4px 0;">Payment sent, being checked</h3><span class="pay-pill">Waiting for payment check</span>' +
     '<p class="meta">We received your GCash payment' + (st.refs ? ' (ref ' + esc(st.refs) + ')' : '') + '. Your slot stays held while the salon checks it. You will get your confirmation email as soon as it is approved.</p></div>';
-  if (st.state === 'received' || st.state === 'covered') return head + '<div class="pay-wait"><div class="big">✅</div><h3 style="margin:4px 0;">Payment approved, you\'re booked</h3><p class="meta">Your confirmation email is on its way. Your reservation fee is deducted from your total at the salon.</p></div>';
+  if (st.state === 'received' || st.state === 'covered') {
+    const pic = THANKS.picture(info.date || ''), done = head + '<div class="pay-wait"><div class="big">✅</div><h3 style="margin:4px 0;">Payment approved, you\'re booked</h3><p class="meta">Your confirmation email is on its way. Your reservation fee is deducted from your total at the salon.</p></div>';
+    return pic ? '<div class="ty">' + pic + '<div class="ty-in">' + done + '</div></div>' : done;
+  }
   if (st.state === 'notverified') return head + '<div class="pay-bad"><b>Payment not verified</b><br>' + esc(st.message) + '</div>' + (typeof messageUsButton === 'function' ? '<div style="margin-top:12px;">' + messageUsButton() + '</div>' : '');
   if (st.state === 'expired') return head + '<div class="pay-bad"><b>Time\'s up.</b> Your slot was released. You can book again any time.</div><button class="primary" style="margin-top:12px;" onclick="startBooking(); goToStep(1);">Book again</button>';
   if (st.state !== 'awaiting') return head + '<div class="meta">This payment is no longer open.</div>';
@@ -3789,7 +3854,7 @@ function manageDateBlock(res) {
 function statusClass(st) { return ({ 'Confirmed': 'confirmed', 'Cancelled': 'cancelled', 'Completed': 'completed', 'No-show': 'noshow' })[st] || 'confirmed'; }
 function resumePayment(ref) {
   const token = payToken(ref); if (!token) return;
-  google.script.run.withSuccessHandler(r => { if (r && r.success) openPayment(ref, token, r, { when: currentBooking && currentBooking.dateTimeLabel, branch: currentBooking && currentBooking.branch }); else alert((r && r.message) || 'Could not open the payment.'); }).resFeeStatus(ref, token);
+  google.script.run.withSuccessHandler(r => { if (r && r.success) openPayment(ref, token, r, { when: currentBooking && currentBooking.dateTimeLabel, date: currentBooking && currentBooking.date, branch: currentBooking && currentBooking.branch }); else alert((r && r.message) || 'Could not open the payment.'); }).resFeeStatus(ref, token);
 }
 function lockedText(st) {
   return ({ 'Cancelled': 'already cancelled', 'Completed': 'already completed', 'No-show': 'marked as a no-show', 'Awaiting payment': 'waiting for your reservation fee payment', 'Payment check': 'waiting for the salon to check your payment' })[st] || 'no longer open for changes';

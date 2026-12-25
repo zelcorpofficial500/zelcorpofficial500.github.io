@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.25-hair-length-guide">
+  <meta name="zel-build" content="2026.12.25-own-length-guides">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -971,6 +971,10 @@
     .hl-row b{ display:block; font-size:17px; }
     .hl-row em{ display:inline-block; font-style:normal; margin:4px 0 5px; background:#d01212; color:#fff; font-size:12.5px; font-weight:600; border-radius:11px; padding:3px 11px; }
     .hl-row span{ display:block; font-size:14px; line-height:1.4; color:var(--bmut); }
+    .service-row > .len-help{ margin-top:0; }
+    .hl-photo{ max-width:680px; }
+    .hl-photo .hl-pic{ min-height:180px; border-radius:12px; overflow:hidden; background:#fff; border:1px solid var(--bline); display:flex; align-items:center; justify-content:center; text-align:center; color:var(--bmut); font-size:14px; }
+    .hl-pic img{ display:block; width:100%; height:auto; }
     .hl-note{ font-size:12.5px; color:var(--bmut); text-align:center; margin-top:10px; }
 
     /* salon policy, book again, book for 2 */
@@ -2291,6 +2295,8 @@ function renderCategories(services) {
       const promo = (offText(s) ? ` &middot; <span class="sv-off" title="${esc(s.discountLabel || '')}">${esc(offText(s))}</span>` : '') +
         (inBundle && !na ? ` &middot; <span class="sv-bundle" role="button" tabindex="0" onclick="event.stopPropagation(); openDeals()">In a bundle deal 🎁</span>` : '') +
         ((s.deals || []).length && !na ? ` &middot; <span class="sv-bundle" role="button" tabindex="0" onclick="event.stopPropagation(); openDeals()">Promo available 🎁</span>` : '');
+      // a service with the Owner's own guide picture (s.guide) shows that one; Short / Medium / Long services have the drawings
+      const helpHtml = !na && (s.guide || (opts.length > 1 && opts.some(o => /\b(short|medium|long)\b/i.test(o.label || '')))) ? `<div class="len-help"><button type="button" class="link-btn">Not sure which length? ${icon('help', 14)}</button></div>` : '';
       row.innerHTML =
         `${thumb}
          <div class="service-row-main">
@@ -2302,7 +2308,9 @@ function renderCategories(services) {
            ${s.promo && !na ? `<div class="ps-wrap" data-svc="${esc(pKey(s.name))}">${servicePromoBoxes(s)}</div>` : ''}
          </div>
          ${na ? '<span class="sv-na-tag">Not available</span>' : ''}${opts.length && !na ? `<button type="button" class="sv-add"><span class="sv-add-t">+ Add</span></button>` : ''}
-         <div class="length-options">${optionsHtml}${opts.length > 1 && opts.some(o => /\b(short|medium|long)\b/i.test(o.label || '')) ? `<div class="len-help"><button type="button" class="link-btn" onclick="event.stopPropagation(); showHairGuide()">Not sure which length? ${icon('help', 14)}</button></div>` : ''}</div>`;
+         <div class="length-options">${optionsHtml}${opts.length > 1 ? helpHtml : ''}</div>${opts.length > 1 ? '' : helpHtml}`;
+      const help = row.querySelector('.len-help button');
+      if (help) help.onclick = e => { e.stopPropagation(); if (s.guide) showLengthGuide(s); else showHairGuide(); };
       row.querySelectorAll('.len-btn').forEach(btn => {
         btn.onclick = (e) => { e.stopPropagation(); toggleCartItem(s, Number(btn.dataset.opt), btn, row); };
       });
@@ -3425,6 +3433,28 @@ function showHairGuide() {
   o.addEventListener('click', e => { if (e.target === o) closeHairGuide(); });
   document.body.appendChild(o);
   document.addEventListener('keydown', hairGuideEsc);
+}
+// The Owner's own picture for one service (Settings > Photos > Length guides); asked for once, when it is first opened.
+const LEN_GUIDES = {};
+function showLengthGuide(s) {
+  closeHairGuide();
+  const o = document.createElement('div');
+  o.className = 'hl-overlay'; o.id = 'hairGuide';
+  o.innerHTML = `<div class="hl-box hl-photo" role="dialog" aria-modal="true" aria-label="Length guide">
+    <div class="hl-head">${esc(s.name)}: length guide<button type="button" class="hl-x" aria-label="Close" onclick="closeHairGuide()">${icon('x', 18)}</button></div>
+    <div class="hl-pic" role="status">Loading the guide…</div>
+    <div class="hl-note">On a phone, pinch to zoom. Still not sure? Your stylist will confirm at the salon.</div></div>`;
+  o.addEventListener('click', e => { if (e.target === o) closeHairGuide(); });
+  document.body.appendChild(o);
+  document.addEventListener('keydown', hairGuideEsc);
+  const box = o.querySelector('.hl-pic');
+  const show = () => { const img = document.createElement('img'); img.alt = 'Length guide for ' + s.name; img.src = LEN_GUIDES[s.guide]; box.textContent = ''; box.appendChild(img); };
+  const fail = () => {
+    box.innerHTML = '<div>The guide could not be opened.<br><button type="button" class="link-btn">Try again</button></div>';
+    box.querySelector('button').onclick = () => showLengthGuide(s);
+  };
+  if (LEN_GUIDES[s.guide]) { show(); return; }
+  google.script.run.withSuccessHandler(p => { if (!PIC_OK.test(String(p || ''))) { fail(); return; } LEN_GUIDES[s.guide] = p; show(); }).withFailureHandler(fail).getLengthGuide(s.name);
 }
 function hairGuideEsc(e) { if (e.key === 'Escape') closeHairGuide(); }
 function closeHairGuide() { const o = document.getElementById('hairGuide'); if (o) o.remove(); document.removeEventListener('keydown', hairGuideEsc); }

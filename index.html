@@ -6,7 +6,7 @@
   <title>Zel Salon · Book an appointment</title>
   <meta name="description" content="Book your appointment at Zel Salon. No account needed.">
   <meta name="theme-color" content="#1f2328">
-  <meta name="zel-build" content="2026.12.25-season-emails">
+  <meta name="zel-build" content="2026.12.25-hair-length-guide">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -961,14 +961,16 @@
     .len-help .link-btn{ font-size:12.5px; display:inline-flex; align-items:center; gap:4px; }
     .hl-overlay{ position:fixed; inset:0; z-index:2000; background:rgba(28,22,18,.55); display:flex; align-items:center; justify-content:center; padding:16px; animation:fadeIn .2s ease; }
     @keyframes fadeIn{ from{ opacity:0; } to{ opacity:1; } }
-    .hl-box{ background:var(--cream); border-radius:16px; padding:16px; width:100%; max-width:420px; box-shadow:0 20px 50px rgba(0,0,0,.35); animation:slideUp .3s cubic-bezier(.2,.8,.3,1); }
+    .hl-box{ max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); overflow-y:auto; background:var(--cream); border-radius:16px; padding:16px; width:100%; max-width:420px; box-shadow:0 20px 50px rgba(0,0,0,.35); animation:slideUp .3s cubic-bezier(.2,.8,.3,1); }
     .hl-head{ display:flex; align-items:center; font-size:16.5px; font-weight:600; margin-bottom:10px; }
     .hl-x{ margin-left:auto; border:none; background:none; width:32px; height:32px; border-radius:8px; cursor:pointer; color:var(--bmut); display:flex; align-items:center; justify-content:center; }
     .hl-x:hover{ background:var(--esp-soft); color:var(--esp); }
-    .hl-grid{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; text-align:center; }
-    .hl-grid > div{ border:1px solid var(--bline); background:#fff; border-radius:12px; padding:8px 4px; }
-    .hl-grid b{ display:block; font-size:14px; }
-    .hl-grid span{ font-size:12.5px; color:var(--bmut); }
+    .hl-row{ display:flex; align-items:center; gap:12px; border:1px solid var(--bline); background:#fff; border-radius:12px; margin-bottom:8px; overflow:hidden; }
+    .hl-row svg{ display:block; width:108px; height:auto; flex:none; }
+    .hl-row > div{ padding:8px 10px 8px 0; min-width:0; }
+    .hl-row b{ display:block; font-size:17px; }
+    .hl-row em{ display:inline-block; font-style:normal; margin:4px 0 5px; background:#d01212; color:#fff; font-size:12.5px; font-weight:600; border-radius:11px; padding:3px 11px; }
+    .hl-row span{ display:block; font-size:14px; line-height:1.4; color:var(--bmut); }
     .hl-note{ font-size:12.5px; color:var(--bmut); text-align:center; margin-top:10px; }
 
     /* salon policy, book again, book for 2 */
@@ -3399,8 +3401,16 @@ function saveRememberedClient(name, phone, email) {
 function firstWord(s) { return String(s || '').trim().split(/\s+/)[0] || ''; }
 
 // ---------- "What's my hair length?" guide ----------
+// A woman from the back; y is where her hair ends (115 shoulders, 162 mid-back, 213 waist). The salon's own length basis.
 function hairFigure(y) {
-  return `<svg viewBox="0 0 80 110" width="78" height="104" aria-hidden="true"><path d="M20 ${y} Q14 40 26 22 Q40 8 54 22 Q66 40 60 ${y} Z" fill="#5E4433"/><ellipse cx="40" cy="40" rx="15" ry="18" fill="#E9CDB4"/><path d="M25 34 Q40 16 55 34 Q52 22 40 20 Q28 22 25 34Z" fill="#5E4433"/><path d="M22 110 Q22 82 40 80 Q58 82 58 110Z" fill="#C9B8A6"/><line x1="6" y1="${y}" x2="74" y2="${y}" stroke="#B3261E" stroke-width="1.5" stroke-dasharray="3 3"/></svg>`;
+  const w = y > 200 ? 33 : y > 130 ? 39 : 38, side = y - (y > 200 ? 12 : 5), mid = Math.min(y - 6, 140);
+  const arm = '<path d="M50 114L38 119C24 125 20 140 19 165L17 213L13 270H30L35 213L47 156Z" fill="#efcdb0"/><path d="M47 156L36 213" stroke="#deb594" stroke-width="1.4" fill="none"/>';
+  return `<svg viewBox="0 8 160 226" aria-hidden="true"><rect width="160" height="270" fill="#f7f2eb"/>${arm}<g transform="translate(160 0) scale(-1 1)">${arm}</g>
+    <path d="M69 78V103C68 111 58 112 48 116V160H112V116C102 112 92 111 91 103V78Z" fill="#efcdb0"/>
+    <path d="M46 116L55 113C56 126 66 132 80 132C94 132 104 126 105 113L114 116C111 135 112 148 114 158C112 180 107 195 107 211C108 232 114 250 116 270H44C46 250 52 232 53 211C53 195 48 180 46 158C48 148 49 135 46 116Z" fill="#d9cbb9"/>
+    <path d="M80 17C54 15 43 36 43 62L40 ${mid}L${80 - w} ${side}Q80 ${y + 6} ${80 + w} ${side}L120 ${mid}L117 62C117 36 106 15 80 17Z" fill="#6b4a35"/>
+    <path d="M80 18V44M70 26Q56 50 55 ${y - 14}M76 30Q67 60 68 ${y - 7}M90 26Q104 50 105 ${y - 14}M84 30Q93 60 92 ${y - 7}" fill="none" stroke="#8a6248" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M4 ${y + 1}H156" stroke="#d01212" stroke-width="2" stroke-dasharray="5 3"/></svg>`;
 }
 function showHairGuide() {
   closeHairGuide();
@@ -3408,7 +3418,9 @@ function showHairGuide() {
   o.className = 'hl-overlay'; o.id = 'hairGuide';
   o.innerHTML = `<div class="hl-box" role="dialog" aria-modal="true" aria-label="What's my hair length?">
     <div class="hl-head">What's my hair length?<button type="button" class="hl-x" aria-label="Close" onclick="closeHairGuide()">${icon('x', 18)}</button></div>
-    <div class="hl-grid"><div>${hairFigure(58)}<b>Short</b><span>To the chin</span></div><div>${hairFigure(76)}<b>Medium</b><span>To the shoulder</span></div><div>${hairFigure(98)}<b>Long</b><span>Below the shoulder</span></div></div>
+    <div class="hl-row">${hairFigure(115)}<div><b>Short</b><em>Shoulders</em><span>Up to your shoulders</span></div></div>
+    <div class="hl-row">${hairFigure(162)}<div><b>Medium</b><em>Mid-back</em><span>Past your shoulders, up to the middle of your back</span></div></div>
+    <div class="hl-row">${hairFigure(213)}<div><b>Long</b><em>Waist</em><span>Past the middle of your back, to your waist or longer</span></div></div>
     <div class="hl-note">Measured with your hair down and straight. Not sure? Pick the closer one, and your stylist will confirm at the salon.</div></div>`;
   o.addEventListener('click', e => { if (e.target === o) closeHairGuide(); });
   document.body.appendChild(o);
